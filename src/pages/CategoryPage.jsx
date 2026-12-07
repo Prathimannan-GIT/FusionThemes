@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Search, Filter, ArrowUpDown, ChevronRight, Layers, Sparkles } from 'lucide-react';
 import { useTemplates } from '../context/TemplateContext';
 import TemplateCard from '../components/TemplateCard';
+
+const PAGE_SIZE = 24;
 
 const CategoryPage = () => {
   const { slug } = useParams();
@@ -11,6 +13,11 @@ const CategoryPage = () => {
   
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('popular'); // 'popular', 'price-low', 'price-high', 'rating'
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [slug, search, sortBy]);
 
   // Filter templates by category
   let categoryTemplates = templates.filter(t => t.category === category.slug || t.category === category.id);
@@ -139,11 +146,24 @@ const CategoryPage = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {categoryTemplates.map((template) => (
-              <TemplateCard key={template.id} template={template} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {categoryTemplates.slice(0, visibleCount).map((template) => (
+                <TemplateCard key={template.id} template={template} />
+              ))}
+            </div>
+            {categoryTemplates.length > visibleCount && (
+              <div className="pt-8 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+                >
+                  Load More Templates ({categoryTemplates.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )}
 
       </div>

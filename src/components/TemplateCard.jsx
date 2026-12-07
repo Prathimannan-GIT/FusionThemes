@@ -42,6 +42,8 @@ const TemplateCard = ({ template }) => {
         <img
           src={template.image}
           alt={template.title}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
         />
 

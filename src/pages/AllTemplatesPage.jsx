@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Filter, SlidersHorizontal, ArrowUpDown, Layers } from 'lucide-react';
 import { useTemplates } from '../context/TemplateContext';
 import { useCart } from '../context/CartContext';
 import TemplateCard from '../components/TemplateCard';
+
+const PAGE_SIZE = 24;
 
 const AllTemplatesPage = () => {
   const { templates, categories } = useTemplates();
@@ -10,6 +12,11 @@ const AllTemplatesPage = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [maxPrice, setMaxPrice] = useState(200);
   const [sortBy, setSortBy] = useState('popular');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [searchQuery, selectedCategory, maxPrice, sortBy]);
 
   let filtered = templates.filter(t => {
     const matchesSearch = !searchQuery || 
@@ -152,10 +159,22 @@ const AllTemplatesPage = () => {
 
             {/* Template Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filtered.map(template => (
+              {filtered.slice(0, visibleCount).map(template => (
                 <TemplateCard key={template.id} template={template} />
               ))}
             </div>
+
+            {filtered.length > visibleCount && (
+              <div className="pt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer"
+                >
+                  Load More Templates ({filtered.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
 
           </div>
 

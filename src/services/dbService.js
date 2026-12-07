@@ -410,18 +410,31 @@ export const fetchTemplatesFromDb = async () => {
   if (!client) return null;
 
   try {
-    const { data, error } = await client
-      .from('templates')
-      .select('*, reviews(*), template_likes(user_id)')
-      .order('created_at', { ascending: false });
+    const PAGE_SIZE = 1000;
+    const allRows = [];
+    let from = 0;
 
-    if (error) {
-      console.warn('Could not query templates from live DB:', error.message);
-      return null;
+    while (true) {
+      const { data, error } = await client
+        .from('templates')
+        .select('*, reviews(*), template_likes(user_id)')
+        .order('created_at', { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+
+      if (error) {
+        console.warn('Could not query templates from live DB:', error.message);
+        return null;
+      }
+      if (!data || data.length === 0) break;
+
+      allRows.push(...data);
+      if (data.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
     }
-    if (!data || data.length === 0) return [];
 
-    return data.map((t) => {
+    if (allRows.length === 0) return [];
+
+    return allRows.map((t) => {
       const reviews = (t.reviews || []).map((r) => ({
         id: r.id,
         userName: r.user_name,
@@ -1223,37 +1236,69 @@ export const syncAllDatasetToDb = async ({
       return { success: false, message: `Failed seeding users: ${userRes.error}` };
     }
 
-    // 2. Sync all templates (plus reviews & likes)
+    // 2. Sync all templates in batches of 50 (fast for 1,000+ templates), plus reviews & likes
+    const client = getSupabaseClient();
     let templatesSynced = 0;
-    let reviewsSynced = 0;
-    let likesSynced = 0;
+    const allReviewRows = [];
+    const allLikeRows = [];
+    const BATCH_SIZE = 50;
 
-    for (const t of templates) {
-      const res = await addTemplateToDb(t);
-      if (!res.ok) {
+    for (let i = 0; i < templates.length; i += BATCH_SIZE) {
+      const batch = templates.slice(i, i + BATCH_SIZE);
+      const builtBatch = await Promise.all(batch.map((t) => buildTemplatePayload(t)));
+      const payloads = builtBatch.map((b) => b.payload);
+
+      const { error: batchErr } = await client
+        .from('templates')
+        .upsert(payloads, { onConflict: 'id' });
+
+      if (batchErr) {
         return {
           success: false,
-          message: `Failed syncing template "${t.title}": ${res.error}`
+          message: `Failed syncing template batch (${i + 1}-${i + batch.length}): ${batchErr.message}`
         };
       }
-      templatesSynced++;
+      templatesSynced += batch.length;
 
-      if (Array.isArray(t.reviews)) {
-        for (const r of t.reviews) {
-          const revRes = await submitReviewToDb({ ...r, templateId: t.id });
-          if (revRes.ok) reviewsSynced++;
+      for (const t of batch) {
+        if (Array.isArray(t.reviews)) {
+          for (const r of t.reviews) {
+            allReviewRows.push({
+              id: r.id || `rev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+              template_id: t.id,
+              user_id: r.userId || r.userEmail || null,
+              user_name: r.userName || 'Verified Client',
+              user_role: r.userRole || 'Verified Client',
+              user_email: r.userEmail || '',
+              rating: Number(r.rating) || 5,
+              title: r.title || 'Verified Purchase Review',
+              comment: r.comment || '',
+              review_date: r.date || new Date().toISOString().split('T')[0]
+            });
+          }
+        }
+        if (Array.isArray(t.likedBy)) {
+          for (const uid of t.likedBy) {
+            allLikeRows.push({ template_id: t.id, user_id: String(uid) });
+          }
         }
       }
+    }
 
-      if (Array.isArray(t.likedBy) && t.likedBy.length > 0) {
-        const client = getSupabaseClient();
-        for (const uid of t.likedBy) {
-          const { error: likeErr } = await client
-            .from('template_likes')
-            .upsert({ template_id: t.id, user_id: String(uid) }, { onConflict: 'template_id,user_id' });
-          if (!likeErr) likesSynced++;
-        }
-      }
+    let reviewsSynced = 0;
+    for (let i = 0; i < allReviewRows.length; i += 100) {
+      const chunk = allReviewRows.slice(i, i + 100);
+      const { error: revErr } = await client.from('reviews').upsert(chunk, { onConflict: 'id' });
+      if (!revErr) reviewsSynced += chunk.length;
+    }
+
+    let likesSynced = 0;
+    for (let i = 0; i < allLikeRows.length; i += 100) {
+      const chunk = allLikeRows.slice(i, i + 100);
+      const { error: likeErr } = await client
+        .from('template_likes')
+        .upsert(chunk, { onConflict: 'template_id,user_id' });
+      if (!likeErr) likesSynced += chunk.length;
     }
 
     // 3. Sync orders, order_items & payment_transactions
