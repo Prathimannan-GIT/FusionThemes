@@ -47,6 +47,52 @@
       "updatedAt": "2026-10-26"
     },
     {
+      "id": "ffffffffffffddddd-6684",
+      "title": "ffffffffffffddddd",
+      "subtitle": "ddddddddddddddddd",
+      "category": "business",
+      "categoryName": "Business",
+      "price": 29,
+      "rating": null,
+      "reviewsCount": 0,
+      "reviews": [],
+      "sales": 0,
+      "likes": 0,
+      "likedBy": [],
+      "isFeatured": false,
+      "isTrending": true,
+      "isApproved": true,
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvR42qsdpWmwJZLM4wkrt1E3Mrf--qKAv9dzrOsI3Usg&s=10",
+      "bannerImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvR42qsdpWmwJZLM4wkrt1E3Mrf--qKAv9dzrOsI3Usg&s=10",
+      "demoUrl": "https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work",
+      "developerId": "empsf167it-tech",
+      "developerName": "Prathimannan M",
+      "language": "JavaScript (ES6+)",
+      "framework": "React 18 & Tailwind CSS",
+      "technologies": [
+        "React 18",
+        "Tailwind CSS 3",
+        "Vite 5",
+        "Lucide Icons"
+      ],
+      "tags": [
+        "Business",
+        "React",
+        "Responsive",
+        "Modern"
+      ],
+      "description": "fffffffffffffffffffffffff",
+      "features": [
+        "Fully Responsive Mobile & Desktop Layouts",
+        "Clean Modular Component Architecture",
+        "Tailwind CSS Token System",
+        "SEO Optimized with Google Lighthouse 95+",
+        "Detailed Setup Documentation"
+      ],
+      "createdAt": "2026-10-25",
+      "updatedAt": "2026-10-25"
+    },
+    {
       "id": "vanguard-strategy-consulting",
       "title": "Vanguard Strategy - Business Consulting",
       "subtitle": "Strategic Management, Advisory & Corporate Growth Solutions",
@@ -90,8 +136,10 @@
         "ESLint"
       ],
       "reviews": [],
-      "likes": 0,
-      "likedBy": [],
+      "likes": 1,
+      "likedBy": [
+        "admin@fusion.com"
+      ],
       "isApproved": true,
       "createdAt": "2026-01-15"
     },
@@ -139,8 +187,10 @@
         "ESLint"
       ],
       "reviews": [],
-      "likes": 0,
-      "likedBy": [],
+      "likes": 1,
+      "likedBy": [
+        "empsf167it-tech@fusionthemes.com"
+      ],
       "isApproved": true,
       "createdAt": "2026-01-15"
     },
@@ -4630,10 +4680,72 @@
       "createdAt": "2026-01-15"
     }
   ],
-  "purchasedTemplates": [],
-  "customerOrders": [],
-  "clientRequests": [],
+  "purchasedTemplates": [
+    "auracapital-investment-advisory"
+  ],
+  "customerOrders": [
+    {
+      "id": "ORD-466229",
+      "date": "2026-10-25",
+      "items": [
+        {
+          "id": "auracapital-investment-advisory",
+          "title": "AuraCapital - Investment & Portfolio",
+          "price": 28,
+          "category": "business"
+        }
+      ],
+      "total": 28,
+      "customerName": "Prathi Mannan M",
+      "customerEmail": "prathimannanm@gmail.com",
+      "status": "Completed",
+      "paymentMethod": "Credit Card (•••• 8888)"
+    }
+  ],
+  "clientRequests": [
+    {
+      "id": "req-1",
+      "title": "SaaS Platform Redesign",
+      "category": "saas",
+      "categoryName": "SaaS & App",
+      "description": "We need a complete redesign of our AI marketing platform homepage. Needs to include a pricing switcher, responsive navigation, and beautiful interactive dashboard previews.",
+      "budget": "$1,200",
+      "timeline": "2-4 weeks",
+      "status": "In Progress",
+      "date": "2026-08-25"
+    },
+    {
+      "id": "req-2",
+      "title": "E-commerce Theme Integration",
+      "category": "ecommerce",
+      "categoryName": "eCommerce",
+      "description": "Need a customized fashion shopfront template matching our brand book. Required integration with Stripe checkout elements on the frontend.",
+      "budget": "$850",
+      "timeline": "1-2 weeks",
+      "status": "Pending Review",
+      "date": "2026-08-26"
+    }
+  ],
   "conversations": [
+    {
+      "id": "conv-1793165243248-307",
+      "clientId": "client-sarah",
+      "clientName": "Sarah Client",
+      "clientEmail": "client@fusion.com",
+      "developerId": "empsf167it-tech",
+      "developerName": "Prathimannan M",
+      "developerEmail": "empsf167it-tech@fusionthemes.com",
+      "templateId": "vanguard-strategy-consulting",
+      "templateTitle": "Vanguard Strategy - Business Consulting",
+      "subject": "jji",
+      "budget": "$500 - $1,500",
+      "timeline": "1-2 weeks",
+      "lastMessage": "ji",
+      "lastMessageAt": "2026-10-28T05:27:23.248Z",
+      "unreadByDev": 1,
+      "unreadByClient": 0,
+      "createdAt": "2026-10-28T05:27:23.248Z"
+    },
     {
       "id": "conv-1792996847021-506",
       "clientId": "client-sarah",
@@ -4703,52 +4815,19 @@
       "text": "hhhhhhhhhhhhhhhhhhh",
       "timestamp": "2026-10-26T06:41:05.423Z",
       "read": true
-    }
-  ],
-  "emailNotifications": [
-    {
-      "id": "email-1792996865423-566",
-      "toEmail": "empsf160it-tech@fusionthemes.com",
-      "recipientName": "Suriya",
-      "recipientId": "empsf160it-tech",
-      "clientName": "Sarah Client",
-      "clientEmail": "client@fusion.com",
-      "templateTitle": "AuraCapital - Investment & Portfolio",
-      "subject": "New message from Sarah Client regarding \"AuraCapital - Investment & Portfolio\"",
-      "preview": "hhhhhhhhhhhhhhhhhhh",
-      "timestamp": "2026-10-26T06:41:05.423Z",
-      "status": "Delivered (SMTP Verified)",
-      "conversationId": "conv-1792996847021-506"
     },
     {
-      "id": "email-1792996847021-291",
-      "toEmail": "empsf160it-tech@fusionthemes.com",
-      "recipientName": "Suriya",
-      "recipientId": "empsf160it-tech",
-      "clientName": "Sarah Client",
-      "clientEmail": "client@fusion.com",
-      "templateTitle": "AuraCapital - Investment & Portfolio",
-      "subject": "New Client Message from Sarah Client on \"AuraCapital - Investment & Portfolio\"",
-      "preview": "11111111111",
-      "timestamp": "2026-10-26T06:40:47.021Z",
-      "status": "Delivered (SMTP Verified)",
-      "conversationId": "conv-1792996847021-506"
-    },
-    {
-      "id": "email-1792996807751-219",
-      "toEmail": "empsf167it-tech@fusionthemes.com",
-      "recipientName": "Prathimannan M",
-      "recipientId": "empsf167it-tech",
-      "clientName": "Sarah Client",
-      "clientEmail": "client@fusion.com",
-      "templateTitle": "Vanguard Legal - High-Stakes Law Firm",
-      "subject": "New Client Message from Sarah Client on \"Vanguard Legal - High-Stakes Law Firm\"",
-      "preview": "222222222222",
-      "timestamp": "2026-10-26T06:40:07.751Z",
-      "status": "Delivered (SMTP Verified)",
-      "conversationId": "conv-1792996807751-481"
+      "id": "msg-1793165243248-599",
+      "conversationId": "conv-1793165243248-307",
+      "senderId": "client-sarah",
+      "senderRole": "client",
+      "senderName": "Sarah Client",
+      "text": "ji",
+      "timestamp": "2026-10-28T05:27:23.248Z",
+      "read": true
     }
   ],
+  "emailNotifications": [],
   "systemSettings": {
     "centralDeveloperEmail": "dev-notifications@fusionthemes.com",
     "platformCommission": 15,
@@ -4763,43 +4842,11 @@
   },
   "activityLogs": [
     {
-      "id": "act-1792996991338-744",
-      "action": "Template Uploaded",
-      "description": "Developer Prathimannan M published \"111111111111\" to Business",
-      "actor": "Prathimannan M",
-      "metadata": null,
-      "timestamp": "2026-10-26T06:43:11.338Z"
-    },
-    {
-      "id": "act-1792996865423-990",
-      "action": "Message Sent",
-      "description": "Sarah Client (client): \"hhhhhhhhhhhhhhhhhhh...\"",
-      "actor": "Sarah Client",
-      "metadata": null,
-      "timestamp": "2026-10-26T06:41:05.423Z"
-    },
-    {
-      "id": "act-1792996847021-160",
-      "action": "Chat Initiated",
-      "description": "Conversation started between Client Sarah Client and Developer Suriya",
-      "actor": "Sarah Client",
-      "metadata": null,
-      "timestamp": "2026-10-26T06:40:47.021Z"
-    },
-    {
-      "id": "act-1792996807751-85",
-      "action": "Chat Initiated",
-      "description": "Conversation started between Client Sarah Client and Developer Prathimannan M",
-      "actor": "Sarah Client",
-      "metadata": null,
-      "timestamp": "2026-10-26T06:40:07.751Z"
-    },
-    {
       "id": "act-init",
       "action": "System Initialized",
       "description": "Marketplace dynamic database engine started with zero hard-coded statistics.",
       "actor": "System Admin",
-      "timestamp": "2026-10-26T06:29:46.790Z"
+      "timestamp": "2026-12-07T01:58:26.421Z"
     }
   ],
   "registeredClients": [
@@ -4815,39 +4862,39 @@
   "testTimestamp": "2026-10-26T06:32:58.105Z",
   "cartItems": [
     {
-      "id": "vanguard-strategy-consulting",
-      "title": "Vanguard Strategy - Business Consulting",
-      "subtitle": "Strategic Management, Advisory & Corporate Growth Solutions",
-      "category": "business",
-      "categoryName": "Business",
-      "price": 24,
+      "id": "fuelform-sports-nutrition",
+      "title": "FuelForm - Sports Nutrition & Meals",
+      "subtitle": "Athlete Macro Planning, Clean Meal Delivery & High-Performance Fuel",
+      "category": "fitness-gym",
+      "categoryName": "Fitness & Gym",
+      "price": 21,
       "rating": null,
       "reviewsCount": 0,
       "sales": 0,
-      "isFeatured": true,
-      "isTrending": true,
-      "image": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
-      "bannerImage": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
-      "demoUrl": "https://empsf161it-tech.github.io/consultancy-agency/",
+      "isFeatured": false,
+      "isTrending": false,
+      "image": "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=800&q=80",
+      "bannerImage": "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=80",
+      "demoUrl": "https://empsf163it-tech.github.io/Sports_Nutrition_Meal_Assistant/",
       "tags": [
-        "Corporate",
-        "Consulting",
-        "Strategy",
-        "Advisory",
-        "Business",
-        "Executive"
+        "Sports Nutrition",
+        "Meal Prep",
+        "Macros",
+        "Diet",
+        "Athletes",
+        "Fitness"
       ],
-      "description": "Vanguard Strategy Partners delivers an executive-tier consulting template featuring strategic planning roadmaps, corporate practice case studies, leadership bios, and booking inquiry workflows.",
+      "description": "FuelForm assists endurance athletes and bodybuilders with macro calculators, chef-crafted high-protein meal prep deliveries, and recovery hydration guides.",
       "features": [
-        "Tailored Practice Areas & Industry Solutions",
-        "Interactive Consultation Request Flow",
-        "Client Case Study Metrics & ROI Stats",
-        "Executive Leadership & Team Profiles",
-        "Fully Responsive & SEO Optimized"
+        "Interactive Daily Calorie & Macronutrient Calculator",
+        "Custom Weekly Meal Prep Box Builder (High Protein, Keto)",
+        "Nutritional Transparency (Grams of Protein, Carbs, Fats)",
+        "Athletic Recovery Supplement Timing Guide",
+        "Automated Weekly Subscription Delivery Flow"
       ],
-      "updatedAt": "2026-08-12",
-      "developerId": "empsf167it-tech",
-      "developerName": "Prathimannan M",
+      "updatedAt": "2026-07-24",
+      "developerId": "empsf163it-tech",
+      "developerName": "Vamsi",
       "language": "JavaScript (ES6+)",
       "framework": "React 18 & Tailwind CSS",
       "technologies": [
@@ -4868,5 +4915,6 @@
     "name": "Chief Admin",
     "email": "admin@fusion.com",
     "role": "admin"
-  }
+  },
+  "deletedTemplateIds": []
 }

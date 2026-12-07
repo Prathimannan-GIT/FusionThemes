@@ -43,6 +43,8 @@ import { useCurrency } from '../context/CurrencyContext';
 import { useTemplates } from '../context/TemplateContext';
 import { DEVELOPERS } from '../data/developers';
 import TemplateCard from '../components/TemplateCard';
+import ImageUploadField from '../components/ImageUploadField';
+import fullSqlSchema from '../../supabase_schema.sql?raw';
 
 const Dashboard = () => {
   const [searchParams] = useSearchParams();
@@ -75,6 +77,7 @@ const Dashboard = () => {
     dbStatus,
     refreshDbStatus,
     initSupabaseClient,
+    disconnectSupabaseClient,
     getSupabaseCredentials,
     syncAllToDatabase
   } = useTemplates();
@@ -93,7 +96,9 @@ const Dashboard = () => {
   const [editingTemplate, setEditingTemplate] = useState(null);
 
   // Email & Payment Gateway Config State (for Admin)
-  const [emailConfigInput, setEmailConfigInput] = useState(systemSettings.centralDeveloperEmail);
+  const [emailConfigInput, setEmailConfigInput] = useState(
+    systemSettings?.centralDeveloperEmail || 'dev-notifications@fusionthemes.com'
+  );
   const [paymentModeInput, setPaymentModeInput] = useState(systemSettings?.paymentConfig?.mode || 'test');
   const [stripeSecretKeyInput, setStripeSecretKeyInput] = useState(systemSettings?.paymentConfig?.stripeSecretKey || '');
   const [stripePubKeyInput, setStripePubKeyInput] = useState(systemSettings?.paymentConfig?.stripePublishableKey || '');
@@ -105,6 +110,7 @@ const Dashboard = () => {
   const [isTestingDb, setIsTestingDb] = useState(false);
   const [isSyncingDb, setIsSyncingDb] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [isPublishingTemplate, setIsPublishingTemplate] = useState(false);
 
   // New Client Request State
   const [newRequest, setNewRequest] = useState({
@@ -149,7 +155,65 @@ const Dashboard = () => {
     }
   }, [searchParams]);
 
-  // If user is guest, show login prompt
+  // Keep email config in sync if systemSettings changes
+  useEffect(() => {
+    if (systemSettings?.centralDeveloperEmail) {
+      setEmailConfigInput(systemSettings.centralDeveloperEmail);
+    }
+  }, [systemSettings?.centralDeveloperEmail]);
+
+  // Normalize role: treat 'customer' as 'client', 'guest' when logged out
+  const role = currentUser 
+    ? (currentUser.role === 'customer' ? 'client' : (currentUser.role || 'client')) 
+    : 'guest';
+
+  // Developer specific calculations (safe when guest or non-developer)
+  const devId = currentUser?.loginId || currentUser?.developerId || currentUser?.id || 'empsf167it-tech';
+  const devStats = (getDeveloperStats && typeof getDeveloperStats === 'function')
+    ? getDeveloperStats(devId)
+    : {
+        totalTemplates: 0,
+        totalSales: 0,
+        grossRevenue: 0,
+        netEarnings: 0,
+        avgRating: 'No ratings yet',
+        totalLikes: 0,
+        devTemplates: [],
+        allReviews: [],
+        devConversations: [],
+        unreadMessagesCount: 0
+      };
+  const myDeveloperTemplates = devStats?.devTemplates || [];
+
+  // Filter conversations for the active user (safe when currentUser is null)
+  const userConversations = (conversations || []).filter((c) => {
+    if (!currentUser) return false;
+    if (role === 'developer') {
+      return c.developerId?.toLowerCase() === devId?.toLowerCase();
+    }
+    if (role === 'client') {
+      const userKey = currentUser.id || currentUser.email;
+      return c.clientId === userKey || c.clientEmail === currentUser.email;
+    }
+    return true; // Admin sees all
+  });
+
+  const activeConversation = selectedConvId 
+    ? (conversations || []).find((c) => c.id === selectedConvId) 
+    : userConversations[0] || null;
+
+  const activeMessages = activeConversation 
+    ? (messages || []).filter((m) => m.conversationId === activeConversation.id)
+    : [];
+
+  // Mark as read when active conversation changes (Hook called UNCONDITIONALLY on every render)
+  useEffect(() => {
+    if (currentUser && activeConversation && markMessagesRead) {
+      markMessagesRead(activeConversation.id, role);
+    }
+  }, [currentUser, activeConversation?.id, activeMessages.length, role]);
+
+  // If user is guest, show login prompt (safely AFTER all hooks have executed)
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-navy-950 flex items-center justify-center py-20 px-4 transition-colors">
@@ -175,41 +239,6 @@ const Dashboard = () => {
     );
   }
 
-  // Normalize role: treat 'customer' as 'client'
-  const role = currentUser.role === 'customer' ? 'client' : (currentUser.role || 'client');
-
-  // Developer specific calculations
-  const devId = currentUser.loginId || currentUser.developerId || currentUser.id || 'empsf167it-tech';
-  const devStats = getDeveloperStats(devId);
-  const myDeveloperTemplates = devStats.devTemplates;
-
-  // Filter conversations for the active user
-  const userConversations = conversations.filter((c) => {
-    if (role === 'developer') {
-      return c.developerId?.toLowerCase() === devId?.toLowerCase();
-    }
-    if (role === 'client') {
-      const userKey = currentUser.id || currentUser.email;
-      return c.clientId === userKey || c.clientEmail === currentUser.email;
-    }
-    return true; // Admin sees all
-  });
-
-  const activeConversation = selectedConvId 
-    ? conversations.find((c) => c.id === selectedConvId) 
-    : userConversations[0] || null;
-
-  const activeMessages = activeConversation 
-    ? messages.filter((m) => m.conversationId === activeConversation.id)
-    : [];
-
-  // Mark as read when active conversation changes
-  useEffect(() => {
-    if (activeConversation) {
-      markMessagesRead(activeConversation.id, role);
-    }
-  }, [activeConversation?.id, activeMessages.length]);
-
   // Handlers
   const handleClientRequestSubmit = (e) => {
     e.preventDefault();
@@ -226,11 +255,21 @@ const Dashboard = () => {
     setActiveTab('requests');
   };
 
-  const handleDevTemplateSubmit = (e) => {
+  const handleDevTemplateSubmit = async (e) => {
     e.preventDefault();
-    if (!newTemplate.title.trim()) return;
+    if (!newTemplate.title.trim()) {
+      showNotification('Please enter a website / template title.', 'error');
+      return;
+    }
+    if (!newTemplate.image) {
+      showNotification('Please upload an image file for your template preview.', 'error');
+      return;
+    }
 
-    const created = addTemplate(newTemplate, currentUser);
+    setIsPublishingTemplate(true);
+    const created = await addTemplate(newTemplate, currentUser);
+    setIsPublishingTemplate(false);
+
     setNewTemplate({
       title: '',
       subtitle: '',
@@ -246,23 +285,37 @@ const Dashboard = () => {
       tagsText: 'React, Tailwind, Responsive, Modern'
     });
 
-    showNotification(`Template "${created.title}" published with zero hardcoded stats to ${created.categoryName}!`, 'success');
+    if (created.dbConfigured && created.dbSaved) {
+      showNotification(`Template "${created.title}" saved to PostgreSQL & published to ${created.categoryName}!`, 'success');
+    } else if (created.dbConfigured && !created.dbSaved) {
+      showNotification(`Saved locally, but PostgreSQL write failed: ${created.dbError || 'Check schema & RLS policies.'}`, 'error');
+    } else {
+      showNotification(`Template "${created.title}" saved locally! Connect PostgreSQL in Admin > Database for cloud persistence.`, 'info');
+    }
     setActiveTab('overview');
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingTemplate) return;
 
-    updateTemplate(editingTemplate.id, editingTemplate);
+    const res = await updateTemplate(editingTemplate.id, editingTemplate);
     setEditingTemplate(null);
-    showNotification('Template updated successfully!', 'success');
+    if (res && res.ok === false) {
+      showNotification(`Updated locally, but DB error: ${res.error}`, 'error');
+    } else {
+      showNotification('Template updated and saved successfully!', 'success');
+    }
   };
 
-  const handleDeleteTemplate = (tempId, title) => {
+  const handleDeleteTemplate = async (tempId, title) => {
     if (window.confirm(`Are you sure you want to delete template "${title}" from the marketplace?`)) {
-      deleteTemplate(tempId);
-      showNotification(`Template "${title}" removed from marketplace.`, 'info');
+      const res = await deleteTemplate(tempId);
+      if (res && res.ok === false) {
+        showNotification(`Removed locally, but DB delete error: ${res.error}`, 'error');
+      } else {
+        showNotification(`Template "${title}" removed from marketplace.`, 'info');
+      }
     }
   };
 
@@ -309,22 +362,18 @@ const Dashboard = () => {
     }
   };
 
+  const handleDisconnectDatabase = async () => {
+    disconnectSupabaseClient();
+    setDbUrlInput('');
+    setDbKeyInput('');
+    await refreshDbStatus();
+    showNotification('Disconnected saved browser Supabase credentials.', 'info');
+  };
+
   const handleCopySqlSchema = () => {
-    const sqlText = `-- FUSION THEMES POSTGRESQL TABLES
-CREATE TABLE IF NOT EXISTS users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), login_id TEXT UNIQUE, email TEXT UNIQUE NOT NULL, full_name TEXT NOT NULL, role TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, description TEXT, icon TEXT);
-CREATE TABLE IF NOT EXISTS templates (id TEXT PRIMARY KEY, title TEXT NOT NULL, subtitle TEXT, category_id TEXT REFERENCES categories(id), developer_id UUID REFERENCES users(id), price NUMERIC(10, 2) NOT NULL DEFAULT 0, image_url TEXT NOT NULL, demo_url TEXT NOT NULL, source_zip_url TEXT, language TEXT, framework TEXT, technologies TEXT[], sales_count INTEGER DEFAULT 0, is_approved BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, customer_id UUID REFERENCES users(id), customer_name TEXT NOT NULL, customer_email TEXT NOT NULL, total_amount NUMERIC(10, 2) NOT NULL, status TEXT DEFAULT 'Completed', created_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS order_items (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), order_id TEXT REFERENCES orders(id) ON DELETE CASCADE, template_id TEXT REFERENCES templates(id), price NUMERIC(10, 2) NOT NULL);
-CREATE TABLE IF NOT EXISTS payment_transactions (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), order_id TEXT REFERENCES orders(id) ON DELETE CASCADE, transaction_reference TEXT UNIQUE NOT NULL, gateway TEXT NOT NULL, amount NUMERIC(10, 2) NOT NULL, currency TEXT DEFAULT 'USD', payment_status TEXT NOT NULL, card_brand TEXT, card_last4 TEXT, verified_by_server BOOLEAN DEFAULT TRUE, verified_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS reviews (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), template_id TEXT REFERENCES templates(id) ON DELETE CASCADE, user_id UUID REFERENCES users(id), user_name TEXT NOT NULL, rating INTEGER CHECK (rating >= 1 AND rating <= 5) NOT NULL, title TEXT, comment TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS template_likes (template_id TEXT REFERENCES templates(id) ON DELETE CASCADE, user_id UUID REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (template_id, user_id));
-CREATE TABLE IF NOT EXISTS conversations (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), client_id UUID REFERENCES users(id), developer_id UUID REFERENCES users(id), template_id TEXT, created_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS messages (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE, sender_id UUID REFERENCES users(id), sender_role TEXT NOT NULL, sender_name TEXT NOT NULL, text TEXT NOT NULL, is_read BOOLEAN DEFAULT FALSE, created_at TIMESTAMPTZ DEFAULT NOW());
-CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), client_id UUID REFERENCES users(id), template_ref_id TEXT, category_id TEXT, title TEXT NOT NULL, description TEXT NOT NULL, budget TEXT, timeline TEXT, status TEXT DEFAULT 'Open', created_at TIMESTAMPTZ DEFAULT NOW());`;
-    navigator.clipboard.writeText(sqlText);
+    navigator.clipboard.writeText(fullSqlSchema);
     setCopiedSql(true);
-    showNotification('SQL Table Schema copied to clipboard! Paste into Supabase SQL Editor.', 'success');
+    showNotification('Complete 14-table SQL Schema copied! Paste & Run in Supabase SQL Editor.', 'success');
     setTimeout(() => setCopiedSql(false), 3000);
   };
 
@@ -736,12 +785,31 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
         {/* TAB 3: UPLOAD TEMPLATE FORM */}
         {activeTab === 'upload' && (
           <div className="bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-            <div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Upload New Website Template</h2>
-              <p className="text-xs text-gray-400">
-                Author: <strong>{currentUser.name}</strong> ({devId}) • Enter full template details to publish instantly
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Upload New Website Template</h2>
+                <p className="text-xs text-gray-400">
+                  Author: <strong>{currentUser.name}</strong> ({devId}) • Enter full template details to publish instantly
+                </p>
+              </div>
+              <div className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 self-start ${
+                dbStatus?.connected
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
+                  : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
+              }`}>
+                <Database className="w-3.5 h-3.5" />
+                <span>{dbStatus?.connected ? 'PostgreSQL Connected' : 'Local Storage Mode (DB Offline)'}</span>
+              </div>
             </div>
+
+            {!dbStatus?.connected && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                <div>
+                  <strong>Cloud Database Not Connected:</strong> Templates will save to this browser&apos;s IndexedDB &amp; local disk (in dev mode), but won&apos;t appear on other browsers/devices until Admin connects Supabase PostgreSQL or adds <code>VITE_SUPABASE_URL</code> / <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code>.
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleDevTemplateSubmit} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -835,42 +903,27 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Live Demo Link (GitHub Pages / Vercel) *</label>
-                  <input
-                    type="url"
-                    required
-                    value={newTemplate.demoUrl}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, demoUrl: e.target.value })}
-                    placeholder={`https://${devId}.github.io/my-template/`}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-navy-950 border border-gray-200 dark:border-gray-800 rounded-xl font-medium focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                  />
-                </div>
+              <div>
+                <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Live Demo Link (GitHub Pages / Vercel) *</label>
+                <input
+                  type="url"
+                  required
+                  value={newTemplate.demoUrl}
+                  onChange={(e) => setNewTemplate({ ...newTemplate, demoUrl: e.target.value })}
+                  placeholder={`https://${devId}.github.io/my-template/`}
+                  className="w-full px-4 py-2.5 bg-gray-50 dark:bg-navy-950 border border-gray-200 dark:border-gray-800 rounded-xl font-medium focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                />
+              </div>
 
-                <div>
-                  <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">Card Image / Preview URL *</label>
-                  <input
-                    type="url"
-                    value={newTemplate.image}
-                    onChange={(e) => setNewTemplate({ ...newTemplate, image: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-navy-950 border border-gray-200 dark:border-gray-800 rounded-xl font-medium focus:ring-2 focus:ring-purple-500 focus:outline-none"
-                  />
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    <span className="text-[10px] text-gray-400 font-bold self-center">Or pick preset:</span>
-                    {PRESET_IMAGES.map((preset, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setNewTemplate({ ...newTemplate, image: preset.url })}
-                        className="px-2 py-0.5 rounded bg-purple-50 dark:bg-navy-800 text-[10px] text-purple-700 dark:text-purple-300 font-bold hover:bg-purple-100 cursor-pointer"
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              {/* Upload Image directly from device */}
+              <div>
+                <ImageUploadField
+                  value={newTemplate.image}
+                  onChange={(imgData) => setNewTemplate({ ...newTemplate, image: imgData })}
+                  label="Upload Template Preview Image (From Device) *"
+                  helperText="Select or drag & drop an image file directly from your computer (PNG, JPG, WebP, SVG). No external link needed."
+                  required
+                />
               </div>
 
               <div>
@@ -898,10 +951,11 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-purple-500/25 flex items-center gap-2 cursor-pointer transition active:scale-95"
+                  disabled={isPublishingTemplate}
+                  className="px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg shadow-purple-500/25 flex items-center gap-2 cursor-pointer transition active:scale-95"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Publish Template Dynamically</span>
+                  <span>{isPublishingTemplate ? 'Saving Template...' : 'Publish Template Dynamically'}</span>
                 </button>
               </div>
             </form>
@@ -1844,7 +1898,7 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
                     className="px-4 py-2.5 bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 font-bold text-xs rounded-xl hover:bg-purple-100 transition cursor-pointer flex items-center gap-1.5"
                   >
                     <FileCode className="w-4 h-4" />
-                    <span>{copiedSql ? '✓ SQL Copied to Clipboard!' : 'Copy SQL Schema (All 10 Tables)'}</span>
+                    <span>{copiedSql ? '✓ SQL Copied to Clipboard!' : 'Copy Full SQL Schema (14 Tables)'}</span>
                   </button>
 
                   <button
@@ -1854,51 +1908,59 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
                     className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition cursor-pointer flex items-center gap-1.5"
                   >
                     <Database className="w-4 h-4" />
-                    <span>{isSyncingDb ? 'Syncing All Tables...' : 'Sync Local Data to PostgreSQL Tables'}</span>
+                    <span>{isSyncingDb ? 'Syncing All 14 Tables...' : 'Sync All Data to PostgreSQL Tables'}</span>
                   </button>
+
+                  {dbStatus?.source === 'dashboard' && (
+                    <button
+                      type="button"
+                      onClick={handleDisconnectDatabase}
+                      className="px-4 py-2.5 bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800 font-bold text-xs rounded-xl hover:bg-rose-100 transition cursor-pointer"
+                    >
+                      Disconnect
+                    </button>
+                  )}
                 </div>
               </form>
             </div>
 
-            {/* Live Database Tables Overview Grid */}
+            {/* Live Database Tables Overview Grid (All 14 PostgreSQL Tables) */}
             <div>
-              <h4 className="font-bold text-sm text-gray-900 dark:text-white mb-3">Database Tables & Relational Records</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div className="p-4 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
-                  <span className="text-[10px] font-black uppercase text-gray-400 block font-mono">templates</span>
-                  <span className="text-xl font-black text-purple-600">{templates.length}</span>
-                  <span className="text-[10px] text-gray-400 block">Catalog items</span>
-                </div>
-
-                <div className="p-4 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
-                  <span className="text-[10px] font-black uppercase text-gray-400 block font-mono">users</span>
-                  <span className="text-xl font-black text-blue-600">{DEVELOPERS.length + registeredClients.length + 1}</span>
-                  <span className="text-[10px] text-gray-400 block">Authors & clients</span>
-                </div>
-
-                <div className="p-4 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
-                  <span className="text-[10px] font-black uppercase text-gray-400 block font-mono">orders</span>
-                  <span className="text-xl font-black text-emerald-600">{customerOrders.length}</span>
-                  <span className="text-[10px] text-gray-400 block">Real purchases</span>
-                </div>
-
-                <div className="p-4 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
-                  <span className="text-[10px] font-black uppercase text-gray-400 block font-mono">transactions</span>
-                  <span className="text-xl font-black text-emerald-600">{customerOrders.filter((o) => o.transactionId).length}</span>
-                  <span className="text-[10px] text-gray-400 block">Gateway tokens</span>
-                </div>
-
-                <div className="p-4 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
-                  <span className="text-[10px] font-black uppercase text-gray-400 block font-mono">messages</span>
-                  <span className="text-xl font-black text-indigo-600">{messages.length}</span>
-                  <span className="text-[10px] text-gray-400 block">Client chats</span>
-                </div>
-
-                <div className="p-4 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
-                  <span className="text-[10px] font-black uppercase text-gray-400 block font-mono">requests</span>
-                  <span className="text-xl font-black text-amber-600">{clientRequests.length}</span>
-                  <span className="text-[10px] text-gray-400 block">Project briefs</span>
-                </div>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="font-bold text-sm text-gray-900 dark:text-white">Required PostgreSQL Tables (14 Tables)</h4>
+                <span className="text-[11px] text-gray-400">
+                  {dbStatus?.connected ? 'Showing live PostgreSQL row counts' : 'Showing local cache counts'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+                {[
+                  { table: 'users', local: DEVELOPERS.length + registeredClients.length + 1, desc: 'Authors & clients', color: 'text-blue-600' },
+                  { table: 'categories', local: categories.length, desc: '18 categories', color: 'text-purple-600' },
+                  { table: 'templates', local: templates.length, desc: 'Uploaded themes', color: 'text-purple-600' },
+                  { table: 'orders', local: customerOrders.length, desc: 'Client orders', color: 'text-emerald-600' },
+                  { table: 'order_items', local: customerOrders.reduce((s, o) => s + (o.items?.length || 0), 0), desc: 'Line items', color: 'text-emerald-600' },
+                  { table: 'payment_transactions', local: customerOrders.filter((o) => o.transactionId).length, desc: 'Gateway ledger', color: 'text-emerald-600' },
+                  { table: 'reviews', local: templates.reduce((s, t) => s + (t.reviews?.length || 0), 0), desc: 'Ratings & reviews', color: 'text-amber-500' },
+                  { table: 'template_likes', local: templates.reduce((s, t) => s + (t.likes || 0), 0), desc: 'Unique likes', color: 'text-rose-500' },
+                  { table: 'conversations', local: conversations.length, desc: 'Chat threads', color: 'text-indigo-600' },
+                  { table: 'messages', local: messages.length, desc: 'Chat messages', color: 'text-indigo-600' },
+                  { table: 'client_requests', local: clientRequests.length, desc: 'Project briefs', color: 'text-amber-600' },
+                  { table: 'email_notifications', local: emailNotifications.length, desc: 'Email alerts', color: 'text-purple-600' },
+                  { table: 'system_settings', local: 1, desc: 'App config', color: 'text-slate-600' },
+                  { table: 'activity_logs', local: activityLogs.length, desc: 'Audit feed', color: 'text-slate-600' }
+                ].map((item) => {
+                  const liveCount = dbStatus?.connected ? dbStatus?.tableCounts?.[item.table] : null;
+                  const displayCount = liveCount !== null && liveCount !== undefined ? liveCount : item.local;
+                  return (
+                    <div key={item.table} className="p-3.5 bg-white dark:bg-navy-900 border border-gray-100 dark:border-gray-800 rounded-2xl text-center space-y-1 shadow-xs">
+                      <span className="text-[10px] font-black text-gray-500 dark:text-gray-400 block font-mono truncate" title={item.table}>
+                        {item.table}
+                      </span>
+                      <span className={`text-xl font-black ${item.color}`}>{displayCount}</span>
+                      <span className="text-[10px] text-gray-400 block">{item.desc}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -1906,20 +1968,20 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
             <div className="p-6 bg-gray-50 dark:bg-navy-950 border border-gray-200 dark:border-gray-800 rounded-3xl space-y-3">
               <h4 className="font-bold text-sm text-gray-900 dark:text-white flex items-center gap-2">
                 <FileCode className="w-4 h-4 text-purple-600" />
-                <span>How to Setup Your Database in 3 Steps</span>
+                <span>How to Setup &amp; Connect PostgreSQL for All Users</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-gray-600 dark:text-gray-400">
                 <div className="p-3 bg-white dark:bg-navy-900 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-1">
-                  <span className="font-bold text-purple-600 block">1. Open Supabase / Neon</span>
-                  <p>Create a free PostgreSQL database project at <a href="https://supabase.com" target="_blank" rel="noreferrer" className="text-purple-600 underline">supabase.com</a>.</p>
+                  <span className="font-bold text-purple-600 block">1. Create Supabase Project</span>
+                  <p>Create a free PostgreSQL database at <a href="https://supabase.com" target="_blank" rel="noreferrer" className="text-purple-600 underline">supabase.com</a> and copy your Project URL &amp; Anon Key from <strong>Settings &gt; API</strong>.</p>
                 </div>
                 <div className="p-3 bg-white dark:bg-navy-900 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-1">
-                  <span className="font-bold text-purple-600 block">2. Execute SQL Schema</span>
-                  <p>Click <strong>SQL Editor</strong> in Supabase, paste the contents of <code>supabase_schema.sql</code>, and click <strong>Run</strong>.</p>
+                  <span className="font-bold text-purple-600 block">2. Run Full 14-Table SQL</span>
+                  <p>Click <strong>Copy Full SQL Schema</strong> above, paste into Supabase <strong>SQL Editor</strong>, and click <strong>Run</strong> (creates all 14 tables, RLS policies, seeds, &amp; image storage).</p>
                 </div>
                 <div className="p-3 bg-white dark:bg-navy-900 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-1">
-                  <span className="font-bold text-purple-600 block">3. Connect & Sync</span>
-                  <p>Copy your Project URL and Anon Key from <strong>Settings &gt; API</strong> and paste them into the form above.</p>
+                  <span className="font-bold text-purple-600 block">3. Connect Globally (.env / GitHub)</span>
+                  <p>Test here first, then add <code>VITE_SUPABASE_URL</code> &amp; <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code> locally and GitHub repo Secrets/Variables so all visitors share one live DB.</p>
                 </div>
               </div>
             </div>
@@ -2039,9 +2101,19 @@ CREATE TABLE IF NOT EXISTS client_requests (id UUID PRIMARY KEY DEFAULT gen_rand
                 />
               </div>
 
+              <div>
+                <ImageUploadField
+                  value={editingTemplate.image || ''}
+                  onChange={(imgData) => setEditingTemplate({ ...editingTemplate, image: imgData })}
+                  label="Update Template Preview Image (From Device)"
+                  helperText="Upload a new image file from your device to replace this template's card image."
+                  required={false}
+                />
+              </div>
+
               <button
                 type="submit"
-                className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-md"
+                className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-md cursor-pointer transition"
               >
                 Save Changes
               </button>

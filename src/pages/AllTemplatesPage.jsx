@@ -8,7 +8,7 @@ const AllTemplatesPage = () => {
   const { templates, categories } = useTemplates();
   const { searchQuery, setSearchQuery } = useCart();
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [maxPrice, setMaxPrice] = useState(50);
+  const [maxPrice, setMaxPrice] = useState(200);
   const [sortBy, setSortBy] = useState('popular');
 
   let filtered = templates.filter(t => {
@@ -26,8 +26,8 @@ const AllTemplatesPage = () => {
   filtered.sort((a, b) => {
     if (sortBy === 'price-low') return a.price - b.price;
     if (sortBy === 'price-high') return b.price - a.price;
-    if (sortBy === 'rating') return b.rating - a.rating;
-    return b.sales - a.sales;
+    if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+    return (b.sales || 0) - (a.sales || 0);
   });
 
   return (
@@ -54,7 +54,7 @@ const AllTemplatesPage = () => {
                   <span>Filters</span>
                 </h3>
                 <button
-                  onClick={() => { setSelectedCategory('all'); setSearchQuery(''); setMaxPrice(50); }}
+                  onClick={() => { setSelectedCategory('all'); setSearchQuery(''); setMaxPrice(200); }}
                   className="text-xs text-purple-600 font-semibold hover:underline"
                 >
                   Reset
@@ -109,7 +109,7 @@ const AllTemplatesPage = () => {
                 <input 
                   type="range" 
                   min="10" 
-                  max="50" 
+                  max="200" 
                   value={maxPrice} 
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
                   className="w-full accent-purple-600"

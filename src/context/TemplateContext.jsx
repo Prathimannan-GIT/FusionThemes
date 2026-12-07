@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { templates as staticTemplates } from '../data/templates';
 import { categories as staticCategories } from '../data/categories';
-import { DEVELOPERS, resolveDeveloperForTemplate, getDeveloperById } from '../data/developers';
+import { DEVELOPERS, resolveDeveloperForTemplate } from '../data/developers';
 import { generateTemplatePackageZip } from '../utils/zipGenerator';
-import { 
-  recordOrderInDb, 
-  submitReviewToDb, 
-  toggleLikeInDb, 
+import { idbGet, idbSet, idbRemove } from '../utils/localBackupDb';
+import {
+  recordOrderInDb,
+  submitReviewToDb,
+  toggleLikeInDb,
   checkDbConnection,
   fetchServerDiskDb,
   saveServerDiskDb,
@@ -16,11 +17,74 @@ import {
   deleteTemplateFromDb,
   fetchOrdersFromDb,
   fetchClientRequestsFromDb,
-  addClientRequestToDb
+  addClientRequestToDb,
+  deleteClientRequestFromDb,
+  fetchConversationsAndMessagesFromDb,
+  upsertConversationToDb,
+  addMessageToDb,
+  markConversationReadInDb,
+  fetchEmailNotificationsFromDb,
+  addEmailNotificationToDb,
+  fetchSystemSettingsFromDb,
+  saveSystemSettingsToDb,
+  fetchActivityLogsFromDb,
+  addActivityLogToDb,
+  fetchRegisteredClientsFromDb,
+  upsertUserToDb,
+  syncAllDatasetToDb
 } from '../services/dbService';
-import { initSupabaseClient, getSupabaseCredentials } from '../lib/supabase';
+import { initSupabaseClient, disconnectSupabaseClient, getSupabaseCredentials } from '../lib/supabase';
 
 const TemplateContext = createContext();
+
+const DEFAULT_SYSTEM_SETTINGS = {
+  centralDeveloperEmail: 'dev-notifications@fusionthemes.com',
+  platformCommission: 15,
+  supportEmail: 'support@fusionthemes.com',
+  enableEmailAlerts: true,
+  paymentConfig: {
+    mode: 'test',
+    stripePublishableKey: '',
+    stripeSecretKey: '',
+    currency: 'USD'
+  }
+};
+
+const DEFAULT_CLIENTS = [
+  {
+    id: 'client-sarah',
+    name: 'Sarah Client',
+    email: 'client@fusion.com',
+    role: 'client',
+    company: 'Nexus Creative Studio',
+    joinedDate: '2026-09-01'
+  }
+];
+
+const safePersistLocal = (key, data) => {
+  idbSet(key, data).catch(() => {});
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (err) {
+    // IndexedDB retains the full payload even when localStorage hits its ~5MB quota (e.g. Base64 images)
+    console.warn(`localStorage quota notice for "${key}" (backed up in IndexedDB):`, err?.name || err);
+  }
+};
+
+const safeReadLocal = (keys, fallback) => {
+  try {
+    for (const key of keys) {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed !== null && parsed !== undefined) return parsed;
+      }
+    }
+  } catch {
+    // Ignore malformed storage
+  }
+  return fallback;
+};
 
 // Clean seed generator: NO fabricated sales, ratings, likes, or fake reviews
 const getInitialCleanTemplates = () => {
@@ -48,6 +112,15 @@ const getInitialCleanTemplates = () => {
 // Safe template loader with multi-key checking and preservation of custom additions
 const getStoredTemplates = () => {
   const cleanSeeds = getInitialCleanTemplates();
+  let deletedIds = [];
+  try {
+    const rawDeleted = localStorage.getItem('fusion-deleted-templates-v2');
+    if (rawDeleted) deletedIds = JSON.parse(rawDeleted) || [];
+  } catch {
+    deletedIds = [];
+  }
+  const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds : []);
+
   try {
     const keys = ['fusion-dynamic-templates-v2', 'fusion-dynamic-templates', 'fusion-templates'];
     for (const key of keys) {
@@ -56,23 +129,26 @@ const getStoredTemplates = () => {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const seedIds = new Set(cleanSeeds.map((t) => t.id));
-          const customTemplates = parsed.filter((t) => !seedIds.has(t.id));
+          const customTemplates = parsed.filter((t) => !seedIds.has(t.id) && !deletedSet.has(t.id));
           const parsedMap = new Map(parsed.map((t) => [t.id, t]));
-          const mergedSeeds = cleanSeeds.map((seed) => {
-            const p = parsedMap.get(seed.id);
-            if (p) {
-              return {
-                ...seed,
-                reviews: p.reviews || [],
-                reviewsCount: p.reviewsCount || (p.reviews ? p.reviews.length : 0),
-                rating: p.rating !== undefined ? p.rating : null,
-                sales: p.sales || 0,
-                likes: p.likes || 0,
-                likedBy: p.likedBy || []
-              };
-            }
-            return seed;
-          });
+          const mergedSeeds = cleanSeeds
+            .filter((seed) => !deletedSet.has(seed.id))
+            .map((seed) => {
+              const p = parsedMap.get(seed.id);
+              if (p) {
+                return {
+                  ...seed,
+                  ...p,
+                  reviews: p.reviews || [],
+                  reviewsCount: p.reviewsCount || (p.reviews ? p.reviews.length : 0),
+                  rating: p.rating !== undefined ? p.rating : null,
+                  sales: p.sales || 0,
+                  likes: p.likes || 0,
+                  likedBy: p.likedBy || []
+                };
+              }
+              return seed;
+            });
           return [...customTemplates, ...mergedSeeds];
         }
       }
@@ -80,222 +156,195 @@ const getStoredTemplates = () => {
   } catch (e) {
     console.warn('Failed to load saved templates, using clean zero-state data:', e);
   }
-  return cleanSeeds;
+  return cleanSeeds.filter((seed) => !deletedSet.has(seed.id));
 };
 
 export const TemplateProvider = ({ children }) => {
+  const [deletedTemplateIds, setDeletedTemplateIds] = useState(() => {
+    const val = safeReadLocal(['fusion-deleted-templates-v2'], []);
+    return Array.isArray(val) ? val : [];
+  });
+
   // 1. Templates Repository
   const [templates, setTemplates] = useState(getStoredTemplates);
 
   // 2. Purchased Template IDs
   const [purchasedTemplates, setPurchasedTemplates] = useState(() => {
-    try {
-      const keys = ['fusion-purchased-templates-v2', 'fusion-purchased-templates'];
-      for (const k of keys) {
-        const saved = localStorage.getItem(k);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      }
-      return [];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-purchased-templates-v2', 'fusion-purchased-templates'], []);
+    return Array.isArray(val) ? val : [];
   });
 
   // 3. Customer / Client Purchase Orders
   const [customerOrders, setCustomerOrders] = useState(() => {
-    try {
-      const keys = ['fusion-orders-v2', 'fusion-orders'];
-      for (const k of keys) {
-        const saved = localStorage.getItem(k);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      }
-      return [];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-orders-v2', 'fusion-orders'], []);
+    return Array.isArray(val) ? val : [];
   });
 
   // 4. Client Custom Project Requests / Briefs
   const [clientRequests, setClientRequests] = useState(() => {
-    try {
-      const keys = ['fusion-client-requests-v2', 'fusion-client-requests'];
-      for (const k of keys) {
-        const saved = localStorage.getItem(k);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      }
-      return [];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-client-requests-v2', 'fusion-client-requests'], []);
+    return Array.isArray(val) ? val : [];
   });
 
   // 5. Client-to-Developer Chat Conversations
   const [conversations, setConversations] = useState(() => {
-    try {
-      const keys = ['fusion-conversations-v2', 'fusion-conversations'];
-      for (const k of keys) {
-        const saved = localStorage.getItem(k);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      }
-      return [];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-conversations-v2', 'fusion-conversations'], []);
+    return Array.isArray(val) ? val : [];
   });
 
   // 6. Chat Messages
   const [messages, setMessages] = useState(() => {
-    try {
-      const keys = ['fusion-chat-messages-v2', 'fusion-chat-messages'];
-      for (const k of keys) {
-        const saved = localStorage.getItem(k);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      }
-      return [];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-chat-messages-v2', 'fusion-chat-messages'], []);
+    return Array.isArray(val) ? val : [];
   });
 
   // 7. Email Notification Dispatch Records
   const [emailNotifications, setEmailNotifications] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fusion-email-notifications-v2');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-email-notifications-v2'], []);
+    return Array.isArray(val) ? val : [];
   });
 
   // 8. System & Email Configuration Settings
   const [systemSettings, setSystemSettings] = useState(() => {
-    const defaultSettings = {
-      centralDeveloperEmail: 'dev-notifications@fusionthemes.com',
-      platformCommission: 15,
-      supportEmail: 'support@fusionthemes.com',
-      enableEmailAlerts: true,
-      paymentConfig: {
-        mode: 'test',
-        stripePublishableKey: '',
-        stripeSecretKey: '',
-        currency: 'USD'
-      }
-    };
-    try {
-      const saved = localStorage.getItem('fusion-system-settings-v2');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          ...defaultSettings,
-          ...parsed,
-          paymentConfig: {
-            ...defaultSettings.paymentConfig,
-            ...(parsed.paymentConfig || {})
-          }
-        };
-      }
-      return defaultSettings;
-    } catch {
-      return defaultSettings;
+    const parsed = safeReadLocal(['fusion-system-settings-v2'], null);
+    if (parsed && typeof parsed === 'object') {
+      return {
+        ...DEFAULT_SYSTEM_SETTINGS,
+        ...parsed,
+        paymentConfig: {
+          ...DEFAULT_SYSTEM_SETTINGS.paymentConfig,
+          ...(parsed.paymentConfig || {})
+        }
+      };
     }
+    return DEFAULT_SYSTEM_SETTINGS;
   });
 
   // 9. Real Activity Logs
   const [activityLogs, setActivityLogs] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fusion-activity-logs-v2');
-      return saved ? JSON.parse(saved) : [
-        {
-          id: 'act-init',
-          action: 'System Initialized',
-          description: 'Marketplace dynamic database engine started with zero hard-coded statistics.',
-          actor: 'System Admin',
-          timestamp: new Date().toISOString()
-        }
-      ];
-    } catch {
-      return [];
-    }
+    const val = safeReadLocal(['fusion-activity-logs-v2'], null);
+    if (Array.isArray(val)) return val;
+    return [
+      {
+        id: 'act-init',
+        action: 'System Initialized',
+        description: 'Marketplace dynamic database engine started with zero hard-coded statistics.',
+        actor: 'System Admin',
+        timestamp: new Date().toISOString()
+      }
+    ];
   });
 
   // 10. Registered Clients
   const [registeredClients, setRegisteredClients] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fusion-clients-v2');
-      return saved ? JSON.parse(saved) : [
-        {
-          id: 'client-sarah',
-          name: 'Sarah Client',
-          email: 'client@fusion.com',
-          role: 'client',
-          company: 'Nexus Creative Studio',
-          joinedDate: '2026-09-01'
-        }
-      ];
-    } catch {
-      return [
-        {
-          id: 'client-sarah',
-          name: 'Sarah Client',
-          email: 'client@fusion.com',
-          role: 'client',
-          company: 'Nexus Creative Studio',
-          joinedDate: '2026-09-01'
-        }
-      ];
-    }
+    const val = safeReadLocal(['fusion-clients-v2'], null);
+    return Array.isArray(val) && val.length > 0 ? val : DEFAULT_CLIENTS;
   });
 
   // 11. Database Connection Status
   const [dbStatus, setDbStatus] = useState({
     connected: false,
     mode: 'Checking database...',
-    message: ''
+    message: '',
+    tableCounts: null
   });
 
-  // Refresh status and hydrate from PostgreSQL
+  // Latest mutable refs to prevent stale closures in async DB persistence & auto-save
+  const isHydratedRef = useRef(false);
+  const templatesRef = useRef(templates);
+  const deletedIdsRef = useRef(deletedTemplateIds);
+  templatesRef.current = templates;
+  deletedIdsRef.current = deletedTemplateIds;
+
+  const mergeTemplateLists = (baseList, incomingList, deletedSet) => {
+    if (!Array.isArray(incomingList) || incomingList.length === 0) {
+      return baseList.filter((t) => !deletedSet.has(t.id));
+    }
+    const incomingMap = new Map(incomingList.map((t) => [t.id, t]));
+    const baseIds = new Set(baseList.map((t) => t.id));
+    const newlyAdded = incomingList.filter((t) => !baseIds.has(t.id) && !deletedSet.has(t.id));
+    const updatedBase = baseList
+      .filter((t) => !deletedSet.has(t.id))
+      .map((t) => (incomingMap.has(t.id) ? { ...t, ...incomingMap.get(t.id) } : t));
+    return [...newlyAdded, ...updatedBase];
+  };
+
+  // Refresh status and hydrate all tables from PostgreSQL
   const refreshDbStatus = async () => {
     const status = await checkDbConnection();
     setDbStatus(status);
+
     if (status.connected) {
       try {
-        const liveTemplates = await fetchTemplatesFromDb();
-        if (liveTemplates && liveTemplates.length > 0) {
-          setTemplates((prev) => {
-            const liveMap = new Map(liveTemplates.map((t) => [t.id, t]));
-            const updated = prev.map((t) => (liveMap.get(t.id) ? { ...t, ...liveMap.get(t.id) } : t));
-            const existingIds = new Set(prev.map((t) => t.id));
-            const newlyAdded = liveTemplates.filter((t) => !existingIds.has(t.id));
-            return [...newlyAdded, ...updated];
-          });
+        const [
+          liveTemplates,
+          liveOrders,
+          liveRequests,
+          liveChat,
+          liveEmails,
+          liveSettings,
+          liveLogs,
+          liveClients
+        ] = await Promise.all([
+          fetchTemplatesFromDb(),
+          fetchOrdersFromDb(),
+          fetchClientRequestsFromDb(),
+          fetchConversationsAndMessagesFromDb(),
+          fetchEmailNotificationsFromDb(),
+          fetchSystemSettingsFromDb(),
+          fetchActivityLogsFromDb(),
+          fetchRegisteredClientsFromDb()
+        ]);
+
+        const deletedSet = new Set(deletedIdsRef.current);
+
+        if (Array.isArray(liveTemplates) && liveTemplates.length > 0) {
+          setTemplates((prev) => mergeTemplateLists(prev, liveTemplates, deletedSet));
         }
-        const liveOrders = await fetchOrdersFromDb();
-        if (liveOrders && liveOrders.length > 0) {
+        if (Array.isArray(liveOrders) && liveOrders.length > 0) {
           setCustomerOrders(liveOrders);
+          const purchasedItemIds = liveOrders.flatMap((o) => (o.items || []).map((it) => it.id).filter(Boolean));
+          setPurchasedTemplates((prev) => Array.from(new Set([...prev, ...purchasedItemIds])));
         }
-        const liveRequests = await fetchClientRequestsFromDb();
-        if (liveRequests && liveRequests.length > 0) {
+        if (Array.isArray(liveRequests) && liveRequests.length > 0) {
           setClientRequests(liveRequests);
+        }
+        if (liveChat) {
+          if (Array.isArray(liveChat.conversations) && liveChat.conversations.length > 0) {
+            setConversations(liveChat.conversations);
+          }
+          if (Array.isArray(liveChat.messages) && liveChat.messages.length > 0) {
+            setMessages(liveChat.messages);
+          }
+        }
+        if (Array.isArray(liveEmails) && liveEmails.length > 0) {
+          setEmailNotifications(liveEmails);
+        }
+        if (liveSettings) {
+          setSystemSettings((prev) => ({
+            ...prev,
+            ...liveSettings,
+            paymentConfig: {
+              ...prev.paymentConfig,
+              ...(liveSettings.paymentConfig || {})
+            }
+          }));
+        }
+        if (Array.isArray(liveLogs) && liveLogs.length > 0) {
+          setActivityLogs(liveLogs);
+        }
+        if (Array.isArray(liveClients) && liveClients.length > 0) {
+          setRegisteredClients((prev) => {
+            const existingEmails = new Set(liveClients.map((c) => c.email));
+            const localOnly = prev.filter((c) => !existingEmails.has(c.email));
+            return [...liveClients, ...localOnly];
+          });
         }
       } catch (e) {
         console.warn('Could not hydrate tables from live DB:', e);
       }
     }
+
     return status;
   };
 
@@ -304,23 +353,65 @@ export const TemplateProvider = ({ children }) => {
     let isMounted = true;
 
     const hydrateAllSources = async () => {
-      // 1. First, hydrate from Server Disk Database (src/data/live_db.json)
       try {
+        // 0. Recover IndexedDB backup first (handles large Base64 images that overflow localStorage)
+        const [idbDeleted, idbTemplates, idbOrders, idbPurchased, idbRequests, idbConvs, idbMsgs] =
+          await Promise.all([
+            idbGet('fusion-deleted-templates-v2'),
+            idbGet('fusion-dynamic-templates-v2'),
+            idbGet('fusion-orders-v2'),
+            idbGet('fusion-purchased-templates-v2'),
+            idbGet('fusion-client-requests-v2'),
+            idbGet('fusion-conversations-v2'),
+            idbGet('fusion-chat-messages-v2')
+          ]);
+
+        if (isMounted) {
+          const activeDeleted = Array.isArray(idbDeleted) ? idbDeleted : deletedIdsRef.current;
+          if (Array.isArray(idbDeleted) && idbDeleted.length > 0) {
+            setDeletedTemplateIds(idbDeleted);
+          }
+          const deletedSet = new Set(activeDeleted);
+
+          if (Array.isArray(idbTemplates) && idbTemplates.length > 0) {
+            setTemplates((prev) => mergeTemplateLists(prev, idbTemplates, deletedSet));
+          }
+          if (Array.isArray(idbOrders) && idbOrders.length > 0) {
+            setCustomerOrders((prev) => (prev.length >= idbOrders.length ? prev : idbOrders));
+          }
+          if (Array.isArray(idbPurchased) && idbPurchased.length > 0) {
+            setPurchasedTemplates((prev) => Array.from(new Set([...prev, ...idbPurchased])));
+          }
+          if (Array.isArray(idbRequests) && idbRequests.length > 0) {
+            setClientRequests((prev) => (prev.length >= idbRequests.length ? prev : idbRequests));
+          }
+          if (Array.isArray(idbConvs) && idbConvs.length > 0) {
+            setConversations((prev) => (prev.length >= idbConvs.length ? prev : idbConvs));
+          }
+          if (Array.isArray(idbMsgs) && idbMsgs.length > 0) {
+            setMessages((prev) => (prev.length >= idbMsgs.length ? prev : idbMsgs));
+          }
+        }
+
+        // 1. Hydrate from Vite Dev Server Disk Database (src/data/live_db.json) when running `npm run dev`
         const diskDb = await fetchServerDiskDb();
         if (isMounted && diskDb) {
+          const diskDeleted = Array.isArray(diskDb.deletedTemplateIds) ? diskDb.deletedTemplateIds : [];
+          const mergedDeleted = Array.from(new Set([...deletedIdsRef.current, ...diskDeleted]));
+          if (mergedDeleted.length > 0) {
+            setDeletedTemplateIds(mergedDeleted);
+          }
+          const deletedSet = new Set(mergedDeleted);
+
           if (Array.isArray(diskDb.templates) && diskDb.templates.length > 0) {
-            setTemplates((prev) => {
-              const diskMap = new Map(diskDb.templates.map((t) => [t.id, t]));
-              const updated = prev.map((t) => (diskMap.get(t.id) ? { ...t, ...diskMap.get(t.id) } : t));
-              const prevIds = new Set(prev.map((t) => t.id));
-              const newlyAdded = diskDb.templates.filter((t) => !prevIds.has(t.id));
-              return [...newlyAdded, ...updated];
-            });
+            setTemplates((prev) => mergeTemplateLists(prev, diskDb.templates, deletedSet));
           }
           if (Array.isArray(diskDb.customerOrders) && diskDb.customerOrders.length > 0) {
             setCustomerOrders(diskDb.customerOrders);
             const purchasedItemIds = diskDb.customerOrders.flatMap((o) => (o.items || []).map((it) => it.id));
-            setPurchasedTemplates((prev) => Array.from(new Set([...prev, ...purchasedItemIds, ...(diskDb.purchasedTemplates || [])])));
+            setPurchasedTemplates((prev) =>
+              Array.from(new Set([...prev, ...purchasedItemIds, ...(diskDb.purchasedTemplates || [])]))
+            );
           } else if (Array.isArray(diskDb.purchasedTemplates) && diskDb.purchasedTemplates.length > 0) {
             setPurchasedTemplates(diskDb.purchasedTemplates);
           }
@@ -338,14 +429,20 @@ export const TemplateProvider = ({ children }) => {
           }
         }
       } catch (err) {
-        console.warn('Server disk database notice:', err);
+        console.warn('Local/Disk hydration notice:', err);
       }
 
-      // 2. Second, verify and hydrate from PostgreSQL / Supabase
+      // 2. Hydrate from PostgreSQL / Supabase
       try {
-        await refreshDbStatus();
+        if (isMounted) {
+          await refreshDbStatus();
+        }
       } catch (err) {
         console.warn('Supabase status check notice:', err);
+      } finally {
+        if (isMounted) {
+          isHydratedRef.current = true;
+        }
       }
     };
 
@@ -358,90 +455,57 @@ export const TemplateProvider = ({ children }) => {
 
   // ==================== PERSISTENCE EFFECTS ====================
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-dynamic-templates-v2', JSON.stringify(templates));
-    } catch (e) {
-      console.error('Failed to save templates:', e);
-    }
+    safePersistLocal('fusion-dynamic-templates-v2', templates);
   }, [templates]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-purchased-templates-v2', JSON.stringify(purchasedTemplates));
-    } catch (e) {
-      console.error('Failed to save purchased templates:', e);
-    }
+    safePersistLocal('fusion-deleted-templates-v2', deletedTemplateIds);
+  }, [deletedTemplateIds]);
+
+  useEffect(() => {
+    safePersistLocal('fusion-purchased-templates-v2', purchasedTemplates);
   }, [purchasedTemplates]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-orders-v2', JSON.stringify(customerOrders));
-    } catch (e) {
-      console.error('Failed to save orders:', e);
-    }
+    safePersistLocal('fusion-orders-v2', customerOrders);
   }, [customerOrders]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-client-requests-v2', JSON.stringify(clientRequests));
-    } catch (e) {
-      console.error('Failed to save client requests:', e);
-    }
+    safePersistLocal('fusion-client-requests-v2', clientRequests);
   }, [clientRequests]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-conversations-v2', JSON.stringify(conversations));
-    } catch (e) {
-      console.error('Failed to save conversations:', e);
-    }
+    safePersistLocal('fusion-conversations-v2', conversations);
   }, [conversations]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-chat-messages-v2', JSON.stringify(messages));
-    } catch (e) {
-      console.error('Failed to save messages:', e);
-    }
+    safePersistLocal('fusion-chat-messages-v2', messages);
   }, [messages]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-email-notifications-v2', JSON.stringify(emailNotifications));
-    } catch (e) {
-      console.error('Failed to save email notifications:', e);
-    }
+    safePersistLocal('fusion-email-notifications-v2', emailNotifications);
   }, [emailNotifications]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-system-settings-v2', JSON.stringify(systemSettings));
-    } catch (e) {
-      console.error('Failed to save system settings:', e);
-    }
+    safePersistLocal('fusion-system-settings-v2', systemSettings);
   }, [systemSettings]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-activity-logs-v2', JSON.stringify(activityLogs));
-    } catch (e) {
-      console.error('Failed to save activity logs:', e);
-    }
+    safePersistLocal('fusion-activity-logs-v2', activityLogs);
   }, [activityLogs]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('fusion-clients-v2', JSON.stringify(registeredClients));
-    } catch (e) {
-      console.error('Failed to save registered clients:', e);
-    }
+    safePersistLocal('fusion-clients-v2', registeredClients);
   }, [registeredClients]);
 
-  // Debounced auto-save to server disk database
+  // Debounced auto-save to Vite dev server disk database (only AFTER initial hydration completes!)
   useEffect(() => {
+    if (!isHydratedRef.current) return;
+
     const timer = setTimeout(() => {
       saveServerDiskDb({
         templates,
+        deletedTemplateIds,
         purchasedTemplates,
         customerOrders,
         clientRequests,
@@ -457,6 +521,7 @@ export const TemplateProvider = ({ children }) => {
     return () => clearTimeout(timer);
   }, [
     templates,
+    deletedTemplateIds,
     purchasedTemplates,
     customerOrders,
     clientRequests,
@@ -479,6 +544,7 @@ export const TemplateProvider = ({ children }) => {
       timestamp: new Date().toISOString()
     };
     setActivityLogs((prev) => [newLog, ...prev.slice(0, 99)]);
+    addActivityLogToDb(newLog).catch(() => {});
     return newLog;
   };
 
@@ -495,14 +561,16 @@ export const TemplateProvider = ({ children }) => {
   // ==================== TEMPLATE ACTIONS ====================
 
   // 1. Add new template (by developer)
-  const addTemplate = (templateData, developer) => {
+  const addTemplate = async (templateData, developer) => {
     const dev = developer || DEVELOPERS[0];
-    const cat = categories.find((c) => c.slug === templateData.category || c.id === templateData.category) || categories[0];
+    const cat =
+      categories.find((c) => c.slug === templateData.category || c.id === templateData.category) || categories[0];
 
-    const cleanSlug = templateData.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+    const cleanSlug =
+      templateData.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'template';
     const newId = `${cleanSlug}-${Date.now().toString().slice(-4)}`;
 
     const newTemplate = {
@@ -512,7 +580,7 @@ export const TemplateProvider = ({ children }) => {
       category: cat.slug,
       categoryName: cat.name,
       price: Number(templateData.price) || 24,
-      rating: null, // "No ratings yet"
+      rating: null,
       reviewsCount: 0,
       reviews: [],
       sales: 0,
@@ -521,10 +589,15 @@ export const TemplateProvider = ({ children }) => {
       isFeatured: false,
       isTrending: true,
       isApproved: true,
-      image: templateData.image || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
-      bannerImage: templateData.bannerImage || templateData.image || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
+      image:
+        templateData.image ||
+        'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
+      bannerImage:
+        templateData.bannerImage ||
+        templateData.image ||
+        'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
       demoUrl: templateData.demoUrl || 'https://empsf167it-tech.github.io/',
-      developerId: dev.id || dev.loginId,
+      developerId: dev.loginId || dev.developerId || dev.id,
       developerName: dev.name,
       language: templateData.language || 'JavaScript (ES6+)',
       framework: templateData.framework || 'React 18 & Tailwind CSS',
@@ -540,10 +613,15 @@ export const TemplateProvider = ({ children }) => {
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean),
-      description: templateData.description || 'Modern, clean, production-ready website template engineered with React and Tailwind CSS.',
+      description:
+        templateData.description ||
+        'Modern, clean, production-ready website template engineered with React and Tailwind CSS.',
       features: Array.isArray(templateData.features)
         ? templateData.features
-        : (templateData.featuresText || 'Fully Responsive Mobile & Desktop Layouts\nClean Modular Component Architecture\nTailwind CSS Token System\nSEO Optimized with Google Lighthouse 95+\nDetailed Setup Documentation')
+        : (
+            templateData.featuresText ||
+            'Fully Responsive Mobile & Desktop Layouts\nClean Modular Component Architecture\nTailwind CSS Token System\nSEO Optimized with Google Lighthouse 95+\nDetailed Setup Documentation'
+          )
             .split('\n')
             .map((s) => s.trim())
             .filter(Boolean),
@@ -551,116 +629,154 @@ export const TemplateProvider = ({ children }) => {
       updatedAt: new Date().toISOString().split('T')[0]
     };
 
-    setTemplates((prev) => [newTemplate, ...prev]);
+    const nextTemplates = [newTemplate, ...templatesRef.current];
+    templatesRef.current = nextTemplates;
+    setTemplates(nextTemplates);
+    safePersistLocal('fusion-dynamic-templates-v2', nextTemplates);
+
     logActivity('Template Uploaded', `Developer ${dev.name} published "${newTemplate.title}" to ${cat.name}`, dev.name);
 
-    // 1. Immediately save to server disk file database (src/data/live_db.json)
-    saveServerDiskDb({
-      templates: [newTemplate, ...templates]
-    }).catch(() => {});
+    // 1. Persist to Vite dev disk database if running locally with `npm run dev`
+    saveServerDiskDb({ templates: nextTemplates }).catch(() => {});
 
-    // 2. Immediately commit to live PostgreSQL tables if connected
-    addTemplateToDb(newTemplate).catch(() => {});
+    // 2. Commit to live PostgreSQL / Supabase
+    const { isConfigured } = getSupabaseCredentials();
+    let dbSaved = false;
+    let dbError = null;
 
-    return newTemplate;
+    if (isConfigured) {
+      const dbRes = await addTemplateToDb(newTemplate);
+      dbSaved = dbRes.ok;
+      dbError = dbRes.error;
+
+      // If image was uploaded to Supabase Storage, update local state with clean HTTPS URL
+      if (dbRes.ok && dbRes.image && dbRes.image !== newTemplate.image) {
+        const syncedTemplate = {
+          ...newTemplate,
+          image: dbRes.image,
+          bannerImage: dbRes.bannerImage || dbRes.image
+        };
+        setTemplates((prev) => prev.map((t) => (t.id === newId ? syncedTemplate : t)));
+      }
+      if (dbRes.ok) {
+        checkDbConnection().then(setDbStatus).catch(() => {});
+      }
+    }
+
+    return { ...newTemplate, dbSaved, dbError, dbConfigured: isConfigured };
   };
 
   // 2. Update existing template
-  const updateTemplate = (templateId, updatedFields) => {
-    let updatedTemplateObj = null;
-    setTemplates((prev) => {
-      const updated = prev.map((t) => {
-        if (t.id === templateId) {
-          const cat = updatedFields.category
-            ? categories.find((c) => c.slug === updatedFields.category || c.id === updatedFields.category) || categories[0]
-            : null;
+  const updateTemplate = async (templateId, updatedFields) => {
+    const existing = templatesRef.current.find((t) => t.id === templateId);
+    if (!existing) return { ok: false, error: 'Template not found' };
 
-          updatedTemplateObj = {
-            ...t,
-            ...updatedFields,
-            categoryName: cat ? cat.name : t.categoryName,
-            price: updatedFields.price !== undefined ? Number(updatedFields.price) : t.price,
-            updatedAt: new Date().toISOString().split('T')[0]
-          };
-          return updatedTemplateObj;
-        }
-        return t;
-      });
-      return updated;
-    });
+    const cat = updatedFields.category
+      ? categories.find((c) => c.slug === updatedFields.category || c.id === updatedFields.category) || categories[0]
+      : null;
 
-    logActivity('Template Updated', `Template ID: ${templateId} modified`, 'Developer');
-    if (updatedTemplateObj) {
-      updateTemplateInDb(templateId, updatedTemplateObj).catch(() => {});
+    const updatedTemplateObj = {
+      ...existing,
+      ...updatedFields,
+      categoryName: cat ? cat.name : existing.categoryName,
+      price: updatedFields.price !== undefined ? Number(updatedFields.price) : existing.price,
+      updatedAt: new Date().toISOString().split('T')[0]
+    };
+
+    const nextTemplates = templatesRef.current.map((t) => (t.id === templateId ? updatedTemplateObj : t));
+    templatesRef.current = nextTemplates;
+    setTemplates(nextTemplates);
+    safePersistLocal('fusion-dynamic-templates-v2', nextTemplates);
+
+    logActivity('Template Updated', `Template "${updatedTemplateObj.title}" (${templateId}) modified`, 'Developer');
+    saveServerDiskDb({ templates: nextTemplates }).catch(() => {});
+
+    const { isConfigured } = getSupabaseCredentials();
+    if (isConfigured) {
+      return await updateTemplateInDb(templateId, updatedTemplateObj);
     }
+    return { ok: true, error: null };
   };
 
   // 3. Delete template
-  const deleteTemplate = (templateId) => {
-    const target = templates.find((t) => t.id === templateId);
-    setTemplates((prev) => prev.filter((t) => t.id !== templateId));
-    logActivity('Template Removed', `Template "${target?.title || templateId}" was removed from the marketplace`, 'Developer / Admin');
-    deleteTemplateFromDb(templateId).catch(() => {});
+  const deleteTemplate = async (templateId) => {
+    const target = templatesRef.current.find((t) => t.id === templateId);
+    const nextTemplates = templatesRef.current.filter((t) => t.id !== templateId);
+    const nextDeleted = Array.from(new Set([...deletedIdsRef.current, templateId]));
+
+    templatesRef.current = nextTemplates;
+    deletedIdsRef.current = nextDeleted;
+    setTemplates(nextTemplates);
+    setDeletedTemplateIds(nextDeleted);
+    safePersistLocal('fusion-dynamic-templates-v2', nextTemplates);
+    safePersistLocal('fusion-deleted-templates-v2', nextDeleted);
+
+    logActivity(
+      'Template Removed',
+      `Template "${target?.title || templateId}" was removed from the marketplace`,
+      'Developer / Admin'
+    );
+    saveServerDiskDb({ templates: nextTemplates, deletedTemplateIds: nextDeleted }).catch(() => {});
+
+    const { isConfigured } = getSupabaseCredentials();
+    if (isConfigured) {
+      return await deleteTemplateFromDb(templateId);
+    }
+    return { ok: true, error: null };
   };
 
   // ==================== DYNAMIC LIKES ====================
   const toggleLikeTemplate = (templateId, userIdentifier) => {
     if (!userIdentifier) return { isLiked: false, likesCount: 0 };
 
-    let isLiked = false;
-    let newLikesCount = 0;
+    const targetTemplate = templatesRef.current.find((t) => t.id === templateId);
+    const likedBy = Array.isArray(targetTemplate?.likedBy) ? targetTemplate.likedBy : [];
+    const exists = likedBy.includes(userIdentifier);
+    const isLiked = !exists;
+    const updatedLikedBy = exists
+      ? likedBy.filter((id) => id !== userIdentifier)
+      : [...likedBy, userIdentifier];
+    const newLikesCount = Math.max(0, updatedLikedBy.length);
 
     setTemplates((prev) =>
-      prev.map((t) => {
-        if (t.id === templateId) {
-          const likedBy = Array.isArray(t.likedBy) ? t.likedBy : [];
-          const exists = likedBy.includes(userIdentifier);
-
-          let updatedLikedBy;
-          if (exists) {
-            updatedLikedBy = likedBy.filter((id) => id !== userIdentifier);
-            isLiked = false;
-          } else {
-            updatedLikedBy = [...likedBy, userIdentifier];
-            isLiked = true;
-          }
-
-          newLikesCount = Math.max(0, updatedLikedBy.length);
-          return {
-            ...t,
-            likedBy: updatedLikedBy,
-            likes: newLikesCount
-          };
-        }
-        return t;
-      })
+      prev.map((t) =>
+        t.id === templateId ? { ...t, likedBy: updatedLikedBy, likes: newLikesCount } : t
+      )
     );
 
-    logActivity(isLiked ? 'Template Liked' : 'Template Unliked', `User ${userIdentifier} ${isLiked ? 'liked' : 'unliked'} template ${templateId}`, userIdentifier);
-    toggleLikeInDb(templateId, userIdentifier).catch(() => {});
+    logActivity(
+      isLiked ? 'Template Liked' : 'Template Unliked',
+      `User ${userIdentifier} ${isLiked ? 'liked' : 'unliked'} template ${templateId}`,
+      userIdentifier
+    );
+    toggleLikeInDb(templateId, userIdentifier, targetTemplate).catch(() => {});
     return { isLiked, likesCount: newLikesCount };
   };
 
   // ==================== DYNAMIC RATINGS & REVIEWS ====================
   const addReview = (templateId, reviewData) => {
-    const { rating, userName, userRole, title, comment, userEmail } = reviewData;
+    const { rating, userName, userRole, title, comment, userEmail, userId } = reviewData;
     const newRatingNum = Math.min(5, Math.max(1, Number(rating) || 5));
+    const reviewDate = new Date().toISOString().split('T')[0];
+    const reviewId = `rev-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    const newReviewObj = {
+      id: reviewId,
+      userName: userName || 'Verified Client',
+      userRole: userRole || 'Client Member',
+      userEmail: userEmail || '',
+      rating: newRatingNum,
+      title: title || 'Website Feedback',
+      comment: comment || '',
+      date: reviewDate
+    };
+
+    const targetTemplate = templatesRef.current.find((t) => t.id === templateId);
 
     setTemplates((prev) =>
       prev.map((t) => {
         if (t.id === templateId) {
           const existingReviews = Array.isArray(t.reviews) ? t.reviews : [];
-          const newReviewObj = {
-            id: `rev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            userName: userName || 'Verified Client',
-            userRole: userRole || 'Client Member',
-            userEmail: userEmail || '',
-            rating: newRatingNum,
-            title: title || 'Website Feedback',
-            comment: comment || '',
-            date: new Date().toISOString().split('T')[0]
-          };
-
           const updatedReviews = [newReviewObj, ...existingReviews];
           const sumRatings = updatedReviews.reduce((sum, r) => sum + Number(r.rating || 5), 0);
           const computedAvg = Math.round((sumRatings / updatedReviews.length) * 100) / 100;
@@ -676,26 +792,47 @@ export const TemplateProvider = ({ children }) => {
       })
     );
 
-    logActivity('Rating Submitted', `Client "${userName}" submitted a ${newRatingNum}-star review for template "${templateId}"`, userName || 'Client');
-    submitReviewToDb({ templateId, userName, rating: newRatingNum, comment: comment || '', title: title || 'Review' }).catch(() => {});
+    logActivity(
+      'Rating Submitted',
+      `Client "${userName}" submitted a ${newRatingNum}-star review for template "${templateId}"`,
+      userName || 'Client'
+    );
+
+    submitReviewToDb(
+      {
+        id: reviewId,
+        templateId,
+        userId: userId || userEmail || null,
+        userName: newReviewObj.userName,
+        userRole: newReviewObj.userRole,
+        userEmail: newReviewObj.userEmail,
+        rating: newRatingNum,
+        comment: newReviewObj.comment,
+        title: newReviewObj.title,
+        date: reviewDate
+      },
+      targetTemplate
+    ).catch(() => {});
   };
 
   // ==================== PURCHASES & ORDERS ====================
-  const completePurchase = ({ 
-    items, 
-    clientName, 
-    clientEmail, 
-    customerName, 
-    customerEmail, 
+  const completePurchase = ({
+    items,
+    clientName,
+    clientEmail,
+    customerName,
+    customerEmail,
     paymentMethod,
     transactionId,
     verified = false,
     gateway = 'Stripe'
   }) => {
-    // SECURITY GUARD: Reject any unverified or unconfirmed payment
     if (!verified || !transactionId) {
       console.error('Purchase rejected: Payment has not been verified by the gateway or server.');
-      return { success: false, error: 'Payment gateway transaction not verified. Source code access denied.' };
+      return {
+        success: false,
+        error: 'Payment gateway transaction not verified. Source code access denied.'
+      };
     }
 
     const itemIds = items.map((i) => i.id);
@@ -708,12 +845,12 @@ export const TemplateProvider = ({ children }) => {
       id: orderId,
       transactionId,
       date: new Date().toISOString().split('T')[0],
-      items: items.map((i) => ({ 
-        id: i.id, 
-        title: i.title, 
-        price: i.price, 
+      items: items.map((i) => ({
+        id: i.id,
+        title: i.title,
+        price: i.price,
         category: i.category,
-        categoryName: i.categoryName 
+        categoryName: i.categoryName
       })),
       total,
       customerName: finalName,
@@ -724,52 +861,54 @@ export const TemplateProvider = ({ children }) => {
       paymentMethod: paymentMethod || 'Credit Card (Stripe Gateway Verified)'
     };
 
-    // Save order
     setCustomerOrders((prev) => [newOrder, ...prev]);
-
-    // Unlock purchased templates
     setPurchasedTemplates((prev) => Array.from(new Set([...prev, ...itemIds])));
 
-    // Increment sales count strictly for verified purchased items
     setTemplates((prev) =>
       prev.map((t) => {
         if (itemIds.includes(t.id)) {
-          return {
-            ...t,
-            sales: (t.sales || 0) + 1
-          };
+          return { ...t, sales: (t.sales || 0) + 1 };
         }
         return t;
       })
     );
 
-    logActivity('Verified Purchase Completed', `Order ${orderId} (${transactionId}): ${finalName} purchased ${itemIds.length} template(s) for $${total} via ${gateway}`, finalName);
-    
-    // Commit to live PostgreSQL tables in background
-    recordOrderInDb(newOrder, { transactionId, gateway, total, cardBrand: paymentMethod?.split(' ')[0] || 'Card' }).catch(() => {});
+    logActivity(
+      'Verified Purchase Completed',
+      `Order ${orderId} (${transactionId}): ${finalName} purchased ${itemIds.length} template(s) for $${total} via ${gateway}`,
+      finalName
+    );
+
+    const purchasedTemplateObjs = templatesRef.current.filter((t) => itemIds.includes(t.id));
+    recordOrderInDb(
+      newOrder,
+      { transactionId, gateway, total, cardBrand: paymentMethod?.split(' ')[0] || 'Card' },
+      purchasedTemplateObjs
+    ).catch(() => {});
 
     return { success: true, order: newOrder };
   };
 
   // ==================== SOURCE CODE ACCESS & DOWNLOAD ====================
   const downloadSourceCode = async (template) => {
-    // 1. Strict Purchase and Server Verification Check
     const isUnlocked = purchasedTemplates.includes(template.id);
     const verifiedOrder = customerOrders.find(
-      (o) => o.status === 'Completed' && 
-             Boolean(o.transactionId) && 
-             Array.isArray(o.items) && 
-             o.items.some((it) => it.id === template.id)
+      (o) =>
+        o.status === 'Completed' &&
+        Boolean(o.transactionId) &&
+        Array.isArray(o.items) &&
+        o.items.some((it) => it.id === template.id)
     );
 
     if (!isUnlocked && !verifiedOrder) {
       console.error(`Unauthorized download attempt for template: ${template.id}`);
-      alert(`Access Denied: You have not purchased "${template.title}". Source code ZIP downloads are strictly protected and require a verified payment transaction.`);
+      alert(
+        `Access Denied: You have not purchased "${template.title}". Source code ZIP downloads are strictly protected and require a verified payment transaction.`
+      );
       return false;
     }
 
     try {
-      // 2. Generate authentic ZIP file containing full project structure
       const zipBlob = await generateTemplatePackageZip(template, verifiedOrder);
       const url = URL.createObjectURL(zipBlob);
       const link = document.createElement('a');
@@ -780,7 +919,11 @@ export const TemplateProvider = ({ children }) => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      logActivity('Source Code Downloaded', `Verified package ZIP downloaded for "${template.title}" (Txn: ${verifiedOrder?.transactionId || 'Verified'})`, verifiedOrder?.customerName || 'Client');
+      logActivity(
+        'Source Code Downloaded',
+        `Verified package ZIP downloaded for "${template.title}" (Txn: ${verifiedOrder?.transactionId || 'Verified'})`,
+        verifiedOrder?.customerName || 'Client'
+      );
       return true;
     } catch (err) {
       console.error('Failed to generate template ZIP archive:', err);
@@ -791,7 +934,8 @@ export const TemplateProvider = ({ children }) => {
 
   // ==================== CLIENT CUSTOM PROJECT BRIEFS ====================
   const addClientRequest = (reqData, client) => {
-    const cat = categories.find((c) => c.slug === reqData.category || c.id === reqData.category) || categories[0];
+    const cat =
+      categories.find((c) => c.slug === reqData.category || c.id === reqData.category) || categories[0];
     const newReq = {
       id: `req-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       title: reqData.title,
@@ -808,28 +952,46 @@ export const TemplateProvider = ({ children }) => {
       clientEmail: client?.email || 'client@fusion.com'
     };
 
-    setClientRequests((prev) => [newReq, ...prev]);
-    logActivity('Project Brief Posted', `Client "${newReq.clientName}" requested project: "${newReq.title}"`, newReq.clientName);
-    
-    // Immediately persist to disk and PostgreSQL
-    addClientRequestToDb(newReq).catch(() => {});
-    saveServerDiskDb({ clientRequests: [newReq, ...clientRequests] }).catch(() => {});
+    const nextRequests = [newReq, ...clientRequests];
+    setClientRequests(nextRequests);
+    logActivity(
+      'Project Brief Posted',
+      `Client "${newReq.clientName}" requested project: "${newReq.title}"`,
+      newReq.clientName
+    );
+
+    const refTemplate = newReq.templateRef
+      ? templatesRef.current.find((t) => t.id === newReq.templateRef)
+      : null;
+
+    addClientRequestToDb(newReq, refTemplate).catch(() => {});
+    saveServerDiskDb({ clientRequests: nextRequests }).catch(() => {});
 
     return newReq;
   };
 
   const deleteClientRequest = (reqId) => {
     setClientRequests((prev) => prev.filter((r) => r.id !== reqId));
+    deleteClientRequestFromDb(reqId).catch(() => {});
   };
 
   // ==================== CLIENT-TO-DEVELOPER CHAT SYSTEM ====================
 
-  // Start or get existing conversation
-  const startConversation = ({ clientId, clientName, clientEmail, developerId, templateId, templateTitle, initialMessage, subject, budget, timeline }) => {
+  const startConversation = ({
+    clientId,
+    clientName,
+    clientEmail,
+    developerId,
+    templateId,
+    templateTitle,
+    initialMessage,
+    subject,
+    budget,
+    timeline
+  }) => {
     const dev = DEVELOPERS.find((d) => d.id === developerId || d.loginId === developerId) || DEVELOPERS[0];
-    const temp = templates.find((t) => t.id === templateId);
+    const temp = templatesRef.current.find((t) => t.id === templateId);
 
-    // Check if conversation already exists between this client and developer for this template
     let conv = conversations.find(
       (c) => c.clientId === clientId && c.developerId === dev.id && (!templateId || c.templateId === templateId)
     );
@@ -855,6 +1017,7 @@ export const TemplateProvider = ({ children }) => {
         createdAt: new Date().toISOString()
       };
       setConversations((prev) => [conv, ...prev]);
+      upsertConversationToDb(conv, temp).catch(() => {});
     }
 
     if (initialMessage) {
@@ -869,8 +1032,13 @@ export const TemplateProvider = ({ children }) => {
         read: false
       };
       setMessages((prev) => [...prev, msg]);
+      addMessageToDb(msg, {
+        lastMessage: initialMessage,
+        lastMessageAt: msg.timestamp,
+        unreadByDev: (conv.unreadByDev || 0) + 1,
+        unreadByClient: conv.unreadByClient || 0
+      }).catch(() => {});
 
-      // Automatically dispatch email notification to developer!
       dispatchEmailNotification({
         toEmail: dev.email || systemSettings.centralDeveloperEmail,
         recipientName: dev.name,
@@ -888,7 +1056,6 @@ export const TemplateProvider = ({ children }) => {
     return conv.id;
   };
 
-  // Send message in existing conversation
   const sendMessage = (conversationId, { text, senderId, senderRole, senderName }) => {
     if (!text.trim()) return null;
 
@@ -899,34 +1066,43 @@ export const TemplateProvider = ({ children }) => {
       id: `msg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       conversationId,
       senderId,
-      senderRole, // 'client' | 'developer' | 'admin'
+      senderRole,
       senderName,
       text: text.trim(),
       timestamp: new Date().toISOString(),
       read: false
     };
 
+    const nextUnreadByDev = senderRole === 'client' ? (conv.unreadByDev || 0) + 1 : 0;
+    const nextUnreadByClient = senderRole === 'developer' ? (conv.unreadByClient || 0) + 1 : 0;
+
     setMessages((prev) => [...prev, newMsg]);
 
-    // Update conversation metadata
     setConversations((prev) =>
       prev.map((c) => {
         if (c.id === conversationId) {
           return {
             ...c,
             lastMessage: text.trim(),
-            lastMessageAt: new Date().toISOString(),
-            unreadByDev: senderRole === 'client' ? (c.unreadByDev || 0) + 1 : 0,
-            unreadByClient: senderRole === 'developer' ? (c.unreadByClient || 0) + 1 : 0
+            lastMessageAt: newMsg.timestamp,
+            unreadByDev: nextUnreadByDev,
+            unreadByClient: nextUnreadByClient
           };
         }
         return c;
       })
     );
 
-    // If client sent message, notify developer via email
+    addMessageToDb(newMsg, {
+      lastMessage: text.trim(),
+      lastMessageAt: newMsg.timestamp,
+      unreadByDev: nextUnreadByDev,
+      unreadByClient: nextUnreadByClient
+    }).catch(() => {});
+
     if (senderRole === 'client') {
-      const dev = DEVELOPERS.find((d) => d.id === conv.developerId) || { name: conv.developerName, email: conv.developerEmail };
+      const dev =
+        DEVELOPERS.find((d) => d.id === conv.developerId) || { name: conv.developerName, email: conv.developerEmail };
       dispatchEmailNotification({
         toEmail: dev.email || systemSettings.centralDeveloperEmail,
         recipientName: dev.name,
@@ -939,7 +1115,6 @@ export const TemplateProvider = ({ children }) => {
         conversationId
       });
     } else if (senderRole === 'developer') {
-      // Optional notification to client when developer replies
       dispatchEmailNotification({
         toEmail: conv.clientEmail,
         recipientName: conv.clientName,
@@ -957,7 +1132,6 @@ export const TemplateProvider = ({ children }) => {
     return newMsg;
   };
 
-  // Mark messages in conversation as read
   const markMessagesRead = (conversationId, readerRole) => {
     setConversations((prev) =>
       prev.map((c) => {
@@ -980,6 +1154,8 @@ export const TemplateProvider = ({ children }) => {
         return m;
       })
     );
+
+    markConversationReadInDb(conversationId, readerRole).catch(() => {});
   };
 
   // ==================== EMAIL NOTIFICATION ENGINE ====================
@@ -994,7 +1170,6 @@ export const TemplateProvider = ({ children }) => {
     messagePreview,
     conversationId
   }) => {
-    // If system settings has a central email configured, use developer email or fallback
     const resolvedEmail = toEmail || systemSettings.centralDeveloperEmail;
 
     const notifRecord = {
@@ -1013,15 +1188,24 @@ export const TemplateProvider = ({ children }) => {
     };
 
     setEmailNotifications((prev) => [notifRecord, ...prev]);
+    addEmailNotificationToDb(notifRecord).catch(() => {});
     return notifRecord;
   };
 
-  // Update System Settings (Central Email, etc.)
+  // Update System Settings
   const updateSystemSettings = (newSettings) => {
-    setSystemSettings((prev) => ({
-      ...prev,
-      ...newSettings
-    }));
+    setSystemSettings((prev) => {
+      const updated = {
+        ...prev,
+        ...newSettings,
+        paymentConfig: {
+          ...prev.paymentConfig,
+          ...(newSettings.paymentConfig || {})
+        }
+      };
+      saveSystemSettingsToDb(updated).catch(() => {});
+      return updated;
+    });
     logActivity('Settings Updated', 'Admin modified system email configuration / marketplace settings', 'Admin');
   };
 
@@ -1036,24 +1220,29 @@ export const TemplateProvider = ({ children }) => {
       joinedDate: new Date().toISOString().split('T')[0]
     };
     setRegisteredClients((prev) => [...prev, newClient]);
-    logActivity('Client Registered', `New client account registered: ${newClient.name} (${newClient.email})`, newClient.name);
+    upsertUserToDb(newClient).catch(() => {});
+    logActivity(
+      'Client Registered',
+      `New client account registered: ${newClient.name} (${newClient.email})`,
+      newClient.name
+    );
     return newClient;
   };
 
   // ==================== STATS CALCULATORS ====================
 
-  // Developer specific analytics
   const getDeveloperStats = (devId) => {
     const devTemplates = templates.filter(
-      (t) => t.developerId?.toLowerCase() === devId?.toLowerCase() || resolveDeveloperForTemplate(t).id === devId
+      (t) =>
+        t.developerId?.toLowerCase() === devId?.toLowerCase() ||
+        resolveDeveloperForTemplate(t).id === devId
     );
 
     const totalTemplates = devTemplates.length;
     const totalSales = devTemplates.reduce((sum, t) => sum + (t.sales || 0), 0);
     const grossRevenue = devTemplates.reduce((sum, t) => sum + (t.sales || 0) * (t.price || 0), 0);
-    const netEarnings = Math.round(grossRevenue * 0.85); // 85% author revenue share
+    const netEarnings = Math.round(grossRevenue * 0.85);
 
-    // Calculate rating strictly from actual reviews
     const allReviews = devTemplates.flatMap((t) => t.reviews || []);
     let avgRating = 'No ratings yet';
     if (allReviews.length > 0) {
@@ -1079,7 +1268,6 @@ export const TemplateProvider = ({ children }) => {
     };
   };
 
-  // Admin dynamic analytics
   const getAdminStats = () => {
     const totalTemplates = templates.length;
     const totalDevelopers = DEVELOPERS.length;
@@ -1087,10 +1275,15 @@ export const TemplateProvider = ({ children }) => {
     const totalPurchases = customerOrders.length;
     const totalUnitsSold = customerOrders.reduce((sum, o) => sum + (o.items ? o.items.length : 1), 0);
     const grossRevenue = customerOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
-    const platformCommissionRevenue = Math.round(grossRevenue * (systemSettings.platformCommission / 100));
+    const platformCommissionRevenue = Math.round(
+      grossRevenue * ((systemSettings.platformCommission || 15) / 100)
+    );
     const developerPayouts = grossRevenue - platformCommissionRevenue;
 
-    const totalReviews = templates.reduce((sum, t) => sum + (t.reviewsCount || (t.reviews ? t.reviews.length : 0)), 0);
+    const totalReviews = templates.reduce(
+      (sum, t) => sum + (t.reviewsCount || (t.reviews ? t.reviews.length : 0)),
+      0
+    );
     const totalLikes = templates.reduce((sum, t) => sum + (t.likes || 0), 0);
     const totalEmailsSent = emailNotifications.length;
     const totalConversations = conversations.length;
@@ -1113,66 +1306,66 @@ export const TemplateProvider = ({ children }) => {
     };
   };
 
-  // Reset database to completely pristine zero-state
+  // Reset local cache to clean zero-state
   const resetDatabase = () => {
-    localStorage.removeItem('fusion-dynamic-templates-v2');
-    localStorage.removeItem('fusion-purchased-templates-v2');
-    localStorage.removeItem('fusion-orders-v2');
-    localStorage.removeItem('fusion-client-requests-v2');
-    localStorage.removeItem('fusion-conversations-v2');
-    localStorage.removeItem('fusion-chat-messages-v2');
-    localStorage.removeItem('fusion-email-notifications-v2');
-    localStorage.removeItem('fusion-system-settings-v2');
-    localStorage.removeItem('fusion-activity-logs-v2');
-    localStorage.removeItem('fusion-clients-v2');
+    const keys = [
+      'fusion-dynamic-templates-v2',
+      'fusion-deleted-templates-v2',
+      'fusion-purchased-templates-v2',
+      'fusion-orders-v2',
+      'fusion-client-requests-v2',
+      'fusion-conversations-v2',
+      'fusion-chat-messages-v2',
+      'fusion-email-notifications-v2',
+      'fusion-system-settings-v2',
+      'fusion-activity-logs-v2',
+      'fusion-clients-v2'
+    ];
+    keys.forEach((k) => {
+      try {
+        localStorage.removeItem(k);
+      } catch {}
+      idbRemove(k).catch(() => {});
+    });
 
-    setTemplates(getInitialCleanTemplates());
+    const cleanSeeds = getInitialCleanTemplates();
+    setDeletedTemplateIds([]);
+    setTemplates(cleanSeeds);
     setPurchasedTemplates([]);
     setCustomerOrders([]);
     setClientRequests([]);
     setConversations([]);
     setMessages([]);
     setEmailNotifications([]);
-    setRegisteredClients([
-      {
-        id: 'client-sarah',
-        name: 'Sarah Client',
-        email: 'client@fusion.com',
-        role: 'client',
-        company: 'Nexus Creative Studio',
-        joinedDate: '2026-09-01'
-      }
-    ]);
+    setRegisteredClients(DEFAULT_CLIENTS);
     setActivityLogs([
       {
         id: 'act-reset',
         action: 'Database Reset',
-        description: 'All marketplace statistics reset to clean 0 sales, 0 ratings, 0 likes, and empty tables.',
+        description: 'All local marketplace statistics reset to clean 0 sales, 0 ratings, 0 likes, and empty tables.',
         actor: 'Admin',
         timestamp: new Date().toISOString()
       }
     ]);
   };
 
-  // Sync entire local dataset to PostgreSQL / Supabase
+  // Sync entire dataset across all 14 PostgreSQL tables
   const syncAllToDatabase = async () => {
-    const status = await checkDbConnection();
-    if (!status.connected) {
-      return { success: false, message: 'PostgreSQL database is not connected. Enter Supabase URL and Anon Key in Dashboard.' };
+    const res = await syncAllDatasetToDb({
+      templates: templatesRef.current,
+      customerOrders,
+      clientRequests,
+      conversations,
+      messages,
+      emailNotifications,
+      systemSettings,
+      activityLogs,
+      registeredClients
+    });
+    if (res.success) {
+      await refreshDbStatus();
     }
-    try {
-      let count = 0;
-      for (const t of templates) {
-        await addTemplateToDb(t);
-        count++;
-      }
-      for (const r of clientRequests) {
-        await addClientRequestToDb(r);
-      }
-      return { success: true, count, message: `Successfully synchronized ${count} templates & records to live PostgreSQL database tables!` };
-    } catch (err) {
-      return { success: false, message: err.message };
-    }
+    return res;
   };
 
   return (
@@ -1212,6 +1405,7 @@ export const TemplateProvider = ({ children }) => {
         dbStatus,
         refreshDbStatus,
         initSupabaseClient,
+        disconnectSupabaseClient,
         getSupabaseCredentials,
         syncAllToDatabase
       }}

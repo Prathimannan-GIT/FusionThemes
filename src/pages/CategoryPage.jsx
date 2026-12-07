@@ -28,8 +28,8 @@ const CategoryPage = () => {
   categoryTemplates.sort((a, b) => {
     if (sortBy === 'price-low') return a.price - b.price;
     if (sortBy === 'price-high') return b.price - a.price;
-    if (sortBy === 'rating') return b.rating - a.rating;
-    return b.sales - a.sales; // popular
+    if (sortBy === 'rating') return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+    return (b.sales || 0) - (a.sales || 0); // popular
   });
 
   return (

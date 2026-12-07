@@ -15,6 +15,7 @@ import CartDrawer from './components/CartDrawer';
 import AuthModal from './components/AuthModal';
 import CheckoutModal from './components/CheckoutModal';
 import NotificationToast from './components/NotificationToast';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Scroll to top on route change
 function ScrollRestoration() {
@@ -27,7 +28,8 @@ function ScrollRestoration() {
 
 function App() {
   return (
-    <Router>
+    <ErrorBoundary>
+      <Router>
       <ScrollRestoration />
       <div className="min-h-screen flex flex-col justify-between bg-gray-50 dark:bg-navy-950 text-gray-900 dark:text-gray-100 font-sans transition-colors duration-200">
         <Navbar />
@@ -58,6 +60,7 @@ function App() {
         <NotificationToast />
       </div>
     </Router>
+    </ErrorBoundary>
   );
 }
 
