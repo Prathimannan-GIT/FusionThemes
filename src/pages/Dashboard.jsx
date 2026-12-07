@@ -716,18 +716,28 @@ const Dashboard = () => {
         {/* TAB 1: MY UPLOADED TEMPLATES */}
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">Active Marketplace Portfolio</h2>
                 <p className="text-xs text-gray-400">Templates authored by {currentUser.name} ({devId})</p>
               </div>
-              <button
-                onClick={() => setActiveTab('upload')}
-                className="px-4 py-2 bg-purple-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Upload New</span>
-              </button>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 ${
+                  dbStatus?.connected
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
+                    : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
+                }`} title={dbStatus?.message || ''}>
+                  <Database className="w-3.5 h-3.5" />
+                  <span>{dbStatus?.connected ? 'Live PostgreSQL Connected' : (dbStatus?.mode || 'DB Not Connected')}</span>
+                </div>
+                <button
+                  onClick={() => setActiveTab('upload')}
+                  className="px-4 py-2 bg-purple-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Upload New</span>
+                </button>
+              </div>
             </div>
 
             {myDeveloperTemplates.length === 0 ? (

@@ -1,14 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
 
+// Normalize Supabase URL so pasting `/rest/v1/` or trailing paths still resolves to the base project origin
+export const normalizeSupabaseUrl = (rawUrl) => {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.origin;
+  } catch {
+    return trimmed.replace(/\/+(rest|auth|storage|functions)\/v1\/?.*$/i, '').replace(/\/+$/, '');
+  }
+};
+
 // Retrieve credentials from environment variables or admin configuration
 export const getSupabaseCredentials = () => {
-  const envUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+  const envUrl = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL);
   const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
   let localUrl = '';
   let localKey = '';
 
   try {
-    localUrl = (localStorage.getItem('fusion_supabase_url') || '').trim();
+    localUrl = normalizeSupabaseUrl(localStorage.getItem('fusion_supabase_url'));
     localKey = (localStorage.getItem('fusion_supabase_key') || '').trim();
   } catch {
     // Ignore storage access errors
@@ -72,7 +84,7 @@ export const initSupabaseClient = (url, key) => {
     return null;
   }
 
-  const cleanUrl = url.trim().replace(/\/+$/, '');
+  const cleanUrl = normalizeSupabaseUrl(url);
   const cleanKey = key.trim();
 
   try {
