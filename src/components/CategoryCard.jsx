@@ -19,7 +19,8 @@ import {
   Sparkles,
   Coins,
   Utensils,
-  Dumbbell
+  Dumbbell,
+  Sprout
 } from 'lucide-react';
 
 const iconMap = {
@@ -40,7 +41,8 @@ const iconMap = {
   Sparkles,
   Coins,
   Utensils,
-  Dumbbell
+  Dumbbell,
+  Sprout
 };
 
 const CategoryCard = ({ category }) => {

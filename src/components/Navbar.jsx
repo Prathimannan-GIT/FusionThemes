@@ -89,7 +89,7 @@ const Navbar = () => {
             {isThemesHovered && (
               <div className="absolute top-full left-0 w-[540px] p-4 bg-white rounded-2xl shadow-2xl border border-gray-100 grid grid-cols-2 gap-2 z-50">
                 <div className="col-span-2 px-3 py-1 mb-1 border-b border-gray-100 flex justify-between items-center">
-                  <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Browse 18 Categories</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Browse {categories.length} Categories</span>
                   <Link to="/templates" className="text-xs font-semibold text-purple-600 hover:underline">View All 1000+ →</Link>
                 </div>
                 {categories.map((cat) => (

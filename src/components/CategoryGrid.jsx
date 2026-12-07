@@ -15,7 +15,7 @@ const CategoryGrid = () => {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-purple-100/70 border border-purple-200 text-purple-800 text-xs font-bold mb-2 shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-              <span>18 Curated Categories</span>
+              <span>{categories.length} Curated Categories</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-950 tracking-tight">
               Browse by Categories
@@ -29,7 +29,7 @@ const CategoryGrid = () => {
             to="/templates"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200/60 mt-3 sm:mt-0 transition-all group shrink-0 shadow-xs"
           >
-            <span>View All 18 Categories</span>
+            <span>View All {categories.length} Categories</span>
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>

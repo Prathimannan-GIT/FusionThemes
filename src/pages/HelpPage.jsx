@@ -39,7 +39,8 @@ import {
   LogIn,
   LogOut,
   Settings,
-  Award
+  Award,
+  Bot
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
@@ -675,7 +676,7 @@ const POPULAR_SEARCHES = {
 };
 
 const HelpPage = () => {
-  const { currentUser, loginUser, logoutUser, openAuth } = useCart();
+  const { currentUser, loginUser, logoutUser, openAuth, openAiChat } = useCart();
 
   // Active role filter: defaults to signed-in user's role! If not signed in, defaults to 'all' or active selection
   const [selectedRole, setSelectedRole] = useState(() => {
@@ -881,24 +882,7 @@ const HelpPage = () => {
               })}
 
               {/* Quick Auth Trigger if not signed in */}
-              {!currentUser ? (
-                <button
-                  onClick={() => openAuth('login')}
-                  className="ml-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 transition-colors flex items-center gap-1"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Sign In</span>
-                </button>
-              ) : (
-                <button
-                  onClick={logoutUser}
-                  className="ml-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors flex items-center gap-1"
-                  title="Sign Out"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Exit</span>
-                </button>
-              )}
+              
             </div>
 
           </div>
@@ -972,8 +956,8 @@ const HelpPage = () => {
             </div>
           </div>
 
-          {/* Real-time Status Ribbon */}
-          <div className="pt-1">
+          {/* Real-time Status Ribbon + Live AI Assistant Trigger */}
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-xl bg-white/80 dark:bg-navy-900/80 border border-gray-200/80 dark:border-gray-800/80 backdrop-blur-md text-xs font-semibold text-gray-700 dark:text-gray-300 shadow-sm">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -985,6 +969,15 @@ const HelpPage = () => {
                 {selectedRole === 'developer' ? 'Core Dev Desk Response: < 30m' : 'Support Response: < 15m'}
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => openAiChat()}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-purple-500/25 transition cursor-pointer active:scale-95"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>Ask Fusion AI (Real-Time Data)</span>
+            </button>
           </div>
 
         </div>

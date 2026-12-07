@@ -20,6 +20,8 @@ export const CartProvider = ({ children }) => {
   const [livePreviewTemplate, setLivePreviewTemplate] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login'); // 'login' or 'signup'
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [aiPendingPrompt, setAiPendingPrompt] = useState('');
   const [bookmarks, setBookmarks] = useState(() => {
     try {
       const saved = localStorage.getItem('fusion-bookmarks');
@@ -148,6 +150,13 @@ export const CartProvider = ({ children }) => {
     setIsAuthModalOpen(true);
   };
 
+  const openAiChat = (prompt = '') => {
+    if (prompt) setAiPendingPrompt(prompt);
+    setIsAiChatOpen(true);
+  };
+
+  const clearAiPendingPrompt = () => setAiPendingPrompt('');
+
   const totalAmount = cartItems.reduce((sum, item) => sum + item.price, 0);
 
   return (
@@ -178,7 +187,12 @@ export const CartProvider = ({ children }) => {
       showNotification,
       currentUser,
       loginUser,
-      logoutUser
+      logoutUser,
+      isAiChatOpen,
+      setIsAiChatOpen,
+      aiPendingPrompt,
+      openAiChat,
+      clearAiPendingPrompt
     }}>
       {children}
     </CartContext.Provider>

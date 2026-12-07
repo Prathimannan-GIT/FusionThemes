@@ -4846,7 +4846,7 @@
       "action": "System Initialized",
       "description": "Marketplace dynamic database engine started with zero hard-coded statistics.",
       "actor": "System Admin",
-      "timestamp": "2026-12-07T01:50:04.819Z"
+      "timestamp": "2026-12-07T05:28:21.608Z"
     }
   ],
   "registeredClients": [
@@ -4911,10 +4911,6 @@
       "createdAt": "2026-01-15"
     }
   ],
-  "lastActiveUser": {
-    "name": "Chief Admin",
-    "email": "admin@fusion.com",
-    "role": "admin"
-  },
+  "lastActiveUser": null,
   "deletedTemplateIds": []
 }

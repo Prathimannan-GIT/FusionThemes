@@ -16,6 +16,7 @@ import AuthModal from './components/AuthModal';
 import CheckoutModal from './components/CheckoutModal';
 import NotificationToast from './components/NotificationToast';
 import ErrorBoundary from './components/ErrorBoundary';
+import AiAssistantChatbot from './components/AiAssistantChatbot';
 
 // Scroll to top on route change
 function ScrollRestoration() {
@@ -58,6 +59,7 @@ function App() {
         <AuthModal />
         <CheckoutModal />
         <NotificationToast />
+        <AiAssistantChatbot />
       </div>
     </Router>
     </ErrorBoundary>

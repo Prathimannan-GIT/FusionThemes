@@ -438,7 +438,7 @@ END $$;
 -- 16. SEED REQUIRED REFERENCE DATA (Categories, Users, Settings)
 -- ===================================================================
 
--- Seed all 18 marketplace categories (prevents FK failures on template upload)
+-- Seed all 19 marketplace categories (prevents FK failures on template upload)
 INSERT INTO categories (id, name, slug, description, icon, display_order) VALUES
     ('business', 'Business', 'business', 'Corporate, consulting, financial services, and agency templates.', 'Briefcase', 1),
     ('portfolio', 'Portfolio', 'portfolio', 'Showcase your personal work, resume, and creative projects.', 'User', 2),
@@ -457,7 +457,8 @@ INSERT INTO categories (id, name, slug, description, icon, display_order) VALUES
     ('ai-tools', 'AI & Machine Learning', 'ai-tools', 'AI SaaS platforms, neural tools, generative copilot wrappers, and LLM interfaces.', 'Sparkles', 15),
     ('crypto-web3', 'Crypto & Web3', 'crypto-web3', 'DeFi exchanges, Web3 wallet dashboards, NFT marketplaces, and staking apps.', 'Coins', 16),
     ('restaurant-food', 'Restaurant & Food', 'restaurant-food', 'Fine dining bistros, cafes, cloud kitchens, online food ordering, and culinary sites.', 'Utensils', 17),
-    ('fitness-gym', 'Fitness & Gym', 'fitness-gym', 'Gym clubs, personal fitness coaches, workout tracking portals, and yoga studios.', 'Dumbbell', 18)
+    ('fitness-gym', 'Fitness & Gym', 'fitness-gym', 'Gym clubs, personal fitness coaches, workout tracking portals, and yoga studios.', 'Dumbbell', 18),
+    ('agriculture', 'Agriculture', 'agriculture', 'Smart farming, agritech platforms, organic farms, crop analytics, and agribusiness.', 'Sprout', 19)
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     slug = EXCLUDED.slug,
@@ -514,16 +515,22 @@ CREATE INDEX IF NOT EXISTS idx_activity_logs_created ON activity_logs(created_at
 -- 18. AUTOMATED HELPER FUNCTIONS & VIEWS
 -- ===================================================================
 CREATE OR REPLACE FUNCTION increment_template_sales(target_template_id TEXT)
-RETURNS VOID AS $$
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
 BEGIN
-    UPDATE templates
+    UPDATE public.templates
     SET sales_count = sales_count + 1,
         updated_at = NOW()
     WHERE id = target_template_id;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
-CREATE OR REPLACE VIEW v_template_marketplace AS
+-- Enforce RLS & permissions of querying user (security_invoker) instead of view creator
+CREATE OR REPLACE VIEW public.v_template_marketplace
+WITH (security_invoker = true) AS
 SELECT 
     t.*,
     COALESCE(AVG(r.rating), NULL) AS calculated_rating,
@@ -531,10 +538,10 @@ SELECT
     COUNT(DISTINCT l.user_id) AS likes_count,
     u.full_name AS author_name,
     u.email AS author_email
-FROM templates t
-LEFT JOIN users u ON t.developer_id = u.id
-LEFT JOIN reviews r ON t.id = r.template_id
-LEFT JOIN template_likes l ON t.id = l.template_id
+FROM public.templates t
+LEFT JOIN public.users u ON t.developer_id = u.id
+LEFT JOIN public.reviews r ON t.id = r.template_id
+LEFT JOIN public.template_likes l ON t.id = l.template_id
 GROUP BY t.id, u.id;
 
 -- ===================================================================
@@ -543,6 +550,7 @@ GROUP BY t.id, u.id;
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.v_template_marketplace TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION increment_template_sales(TEXT) TO anon, authenticated;
 
 -- Enable RLS with open policies for the frontend client

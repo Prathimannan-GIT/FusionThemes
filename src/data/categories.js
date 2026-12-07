@@ -162,6 +162,15 @@ const baseCategories = [
     color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400',
     borderColor: 'border-emerald-200 dark:border-emerald-800/40',
     description: 'Gym clubs, personal fitness coaches, workout tracking portals, and yoga studios.'
+  },
+  {
+    id: 'agriculture',
+    slug: 'agriculture',
+    name: 'Agriculture',
+    icon: 'Sprout',
+    color: 'text-lime-700 bg-lime-50 dark:bg-lime-950/40 dark:text-lime-400',
+    borderColor: 'border-lime-200 dark:border-lime-800/40',
+    description: 'Smart farming, agritech platforms, organic farms, crop analytics, and agribusiness.'
   }
 ];
 

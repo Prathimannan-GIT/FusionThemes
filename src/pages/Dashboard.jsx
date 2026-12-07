@@ -36,7 +36,8 @@ import {
   Settings,
   Activity,
   Search,
-  Database
+  Database,
+  Bot
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -48,7 +49,7 @@ import fullSqlSchema from '../../supabase_schema.sql?raw';
 
 const Dashboard = () => {
   const [searchParams] = useSearchParams();
-  const { currentUser, openAuth, showNotification, bookmarks, setLivePreviewTemplate } = useCart();
+  const { currentUser, openAuth, showNotification, bookmarks, setLivePreviewTemplate, openAiChat } = useCart();
   const { formatPrice } = useCurrency();
   const { 
     templates, 
@@ -427,7 +428,16 @@ const Dashboard = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap justify-center">
+              <button
+                type="button"
+                onClick={() => openAiChat()}
+                className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+              >
+                <Bot className="w-4 h-4 text-purple-300" />
+                <span>Ask Live AI</span>
+              </button>
+
               {role === 'developer' && (
                 <button
                   onClick={() => setActiveTab('upload')}
@@ -1945,7 +1955,7 @@ const Dashboard = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
                 {[
                   { table: 'users', local: DEVELOPERS.length + registeredClients.length + 1, desc: 'Authors & clients', color: 'text-blue-600' },
-                  { table: 'categories', local: categories.length, desc: '18 categories', color: 'text-purple-600' },
+                  { table: 'categories', local: categories.length, desc: `${categories.length} categories`, color: 'text-purple-600' },
                   { table: 'templates', local: templates.length, desc: 'Uploaded themes', color: 'text-purple-600' },
                   { table: 'orders', local: customerOrders.length, desc: 'Client orders', color: 'text-emerald-600' },
                   { table: 'order_items', local: customerOrders.reduce((s, o) => s + (o.items?.length || 0), 0), desc: 'Line items', color: 'text-emerald-600' },
