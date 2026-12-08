@@ -161,3 +161,201 @@ img.emoji {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+/* =====================================================================
+   FUSION 3D MOTION SYSTEM (Colorful Prismatic 3D Navbar + Home + Footer)
+   ===================================================================== */
+.fx-page-colorful {
+  background: linear-gradient(180deg, #faf5ff 0%, #eff6ff 35%, #fdf2f8 70%, #fefce8 100%);
+}
+
+/* ---- Aurora background blobs ---- */
+@keyframes fx-aurora-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(70px, 50px, 0) scale(1.18); }
+}
+@keyframes fx-aurora-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); }
+  50% { transform: translate3d(-80px, -40px, 0) scale(0.9); }
+}
+.fx-aurora { position: absolute; border-radius: 9999px; filter: blur(95px); pointer-events: none; will-change: transform; }
+.fx-aurora-a { animation: fx-aurora-a 14s ease-in-out infinite; }
+.fx-aurora-b { animation: fx-aurora-b 17s ease-in-out infinite; }
+
+/* ---- Perspective grid floor ---- */
+@keyframes fx-grid-move { to { background-position: 0 64px; } }
+.fx-grid-floor {
+  position: absolute; left: -60%; right: -60%; bottom: -8%; height: 60%;
+  background-image:
+    linear-gradient(rgba(139, 92, 246, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236, 72, 153, 0.22) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(520px) rotateX(64deg);
+  transform-origin: center bottom;
+  animation: fx-grid-move 3.6s linear infinite;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  pointer-events: none;
+}
+
+.fx-grid-floor-light {
+  position: absolute; left: -60%; right: -60%; bottom: -10%; height: 65%;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.25) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(480px) rotateX(64deg);
+  transform-origin: center bottom;
+  animation: fx-grid-move 3.6s linear infinite;
+  -webkit-mask-image: linear-gradient(to top, #000 12%, transparent 88%);
+  mask-image: linear-gradient(to top, #000 12%, transparent 88%);
+  pointer-events: none;
+}
+
+/* ---- Rising colorful particles ---- */
+@keyframes fx-rise {
+  0% { transform: translate3d(0, 20px, 0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translate3d(var(--dx, 20px), -520px, 0) scale(1.25); opacity: 0; }
+}
+.fx-particle {
+  position: absolute; bottom: 0; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, var(--pcolor, rgba(168, 85, 247, 0.7)), transparent 75%);
+  animation: fx-rise linear infinite;
+}
+
+/* ---- 3D scene (hero cards) ---- */
+.fx-scene { perspective: 1400px; }
+.fx-scene-inner {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 8deg)) rotateY(var(--ry, -14deg));
+  transition: transform 0.25s ease-out;
+}
+.fx-scene-inner.fx-idle { animation: fx-scene-sway 9s ease-in-out infinite; }
+@keyframes fx-scene-sway {
+  0%, 100% { transform: rotateX(8deg) rotateY(-14deg); }
+  50% { transform: rotateX(3deg) rotateY(-4deg); }
+}
+.fx-layer { transform-style: preserve-3d; }
+
+@keyframes fx-float-3d {
+  0%, 100% { transform: translate3d(0, 0, var(--z, 0px)) rotateZ(var(--rz, 0deg)); }
+  50% { transform: translate3d(0, -16px, var(--z, 0px)) rotateZ(calc(var(--rz, 0deg) + 1.5deg)); }
+}
+.fx-float-3d { animation: fx-float-3d var(--dur, 6s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+@keyframes fx-spin-rev { to { transform: rotate(-360deg); } }
+.fx-ring {
+  position: absolute; inset: 0; border-radius: 9999px;
+  border: 2px dashed rgba(139, 92, 246, 0.42);
+}
+.fx-ring-pink {
+  position: absolute; inset: 0; border-radius: 9999px;
+  border: 2px dashed rgba(236, 72, 153, 0.35);
+}
+.fx-ring-spin { animation: fx-spin 26s linear infinite; }
+.fx-ring-spin-rev { animation: fx-spin-rev 38s linear infinite; }
+
+/* ---- Animated gradient text ---- */
+@keyframes fx-gradient-pan { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+.fx-gradient-text {
+  background: linear-gradient(90deg, #7c3aed, #ec4899, #06b6d4, #f59e0b, #10b981, #7c3aed);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: fx-gradient-pan 5.5s linear infinite;
+}
+
+/* ---- 3D rotating word swap ---- */
+@keyframes fx-word-flip {
+  0% { opacity: 0; transform: perspective(600px) rotateX(-90deg) translateY(12px); }
+  100% { opacity: 1; transform: perspective(600px) rotateX(0deg) translateY(0); }
+}
+.fx-word-flip { display: inline-block; transform-origin: 50% 100%; animation: fx-word-flip 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ---- Scroll reveal ---- */
+.fx-reveal {
+  opacity: 0; transform: perspective(900px) translate3d(0, 46px, -60px) rotateX(10deg);
+  transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.fx-reveal.is-visible { opacity: 1; transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg); }
+
+/* ---- Tilt cards with prismatic glare ---- */
+.fx-tilt { perspective: 1000px; }
+.fx-tilt-card {
+  position: relative; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.2s ease-out, box-shadow 0.3s ease;
+  will-change: transform;
+}
+.fx-tilt:hover .fx-tilt-card {
+  box-shadow: 0 32px 68px -18px rgba(139, 92, 246, 0.35), 0 18px 40px -15px rgba(236, 72, 153, 0.28);
+}
+.fx-glare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.55), transparent 55%);
+  transition: opacity 0.25s ease;
+}
+.fx-tilt:hover .fx-glare { opacity: 1; }
+.fx-pop { transform: translateZ(40px); }
+.fx-pop-lg { transform: translateZ(70px); }
+
+/* ---- 3D category marquee ---- */
+@keyframes fx-marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes fx-marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.fx-marquee-track { display: flex; width: max-content; gap: 1rem; }
+.fx-marquee-left { animation: fx-marquee-left 48s linear infinite; }
+.fx-marquee-right { animation: fx-marquee-right 56s linear infinite; }
+.fx-marquee-wrap:hover .fx-marquee-track { animation-play-state: paused; }
+.fx-marquee-stage { transform: perspective(1300px) rotateX(12deg) scale(0.98); transform-origin: center top; }
+
+/* ---- Navbar: bright rainbow animated border & mega menu ---- */
+.fx-nav-border { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.fx-nav-border::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    #8b5cf6 0deg,
+    #ec4899 75deg,
+    #f59e0b 145deg,
+    #10b981 215deg,
+    #06b6d4 285deg,
+    #8b5cf6 360deg
+  );
+  transform: translate(-50%, -50%); animation: fx-spin 5.5s linear infinite;
+}
+.fx-nav-border::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.94), rgba(250, 245, 255, 0.92), rgba(240, 249, 255, 0.94));
+}
+
+@keyframes fx-menu-in {
+  0% { opacity: 0; transform: perspective(900px) rotateX(-16deg) translateY(-10px) scale(0.97); }
+  100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); }
+}
+.fx-menu-in { transform-origin: top center; animation: fx-menu-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes fx-stagger-in {
+  0% { opacity: 0; transform: translate3d(-14px, 8px, 0) rotateX(-30deg); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotateX(0deg); }
+}
+.fx-stagger { opacity: 0; animation: fx-stagger-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: var(--i, 0ms); }
+
+@keyframes fx-logo-tilt {
+  0%, 100% { transform: perspective(300px) rotateY(0deg); }
+  50% { transform: perspective(300px) rotateY(18deg); }
+}
+.fx-logo-3d { animation: fx-logo-tilt 5s ease-in-out infinite; }
+
+@keyframes fx-badge-ping { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(2.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-aurora, .fx-grid-floor, .fx-grid-floor-light, .fx-particle, .fx-scene-inner.fx-idle, .fx-float-3d, .fx-ring-spin, .fx-ring-spin-rev,
+  .fx-gradient-text, .fx-marquee-left, .fx-marquee-right, .fx-nav-border::before, .fx-logo-3d { animation: none !important; }
+  .fx-reveal { opacity: 1; transform: none; transition: none; }
+}

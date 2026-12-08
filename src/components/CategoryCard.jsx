@@ -23,7 +23,7 @@ import {
   Sprout
 } from 'lucide-react';
 
-const iconMap = {
+export const iconMap = {
   Briefcase,
   User,
   ShoppingBag,

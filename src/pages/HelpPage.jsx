@@ -804,7 +804,7 @@ const HelpPage = () => {
     <div className="min-h-screen bg-slate-50 dark:bg-navy-950 text-gray-900 dark:text-gray-100 transition-colors duration-200">
       
       {/* ==================== ROLE STATUS & SELECTOR HEADER ==================== */}
-      <div className="bg-white dark:bg-navy-900 border-b border-gray-200 dark:border-gray-800 sticky top-16 z-30 shadow-xs backdrop-blur-md bg-white/95 dark:bg-navy-900/95">
+      <div className="bg-white dark:bg-navy-900 border-b border-gray-200 dark:border-gray-800 sticky top-20 z-30 shadow-xs backdrop-blur-md bg-white/95 dark:bg-navy-900/95">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             

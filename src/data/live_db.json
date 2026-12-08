@@ -4728,6 +4728,25 @@
   ],
   "conversations": [
     {
+      "id": "conv-1796655241425-506",
+      "clientId": "client-1423",
+      "clientName": "hi",
+      "clientEmail": "kavin@gmail.com",
+      "developerId": "empsf175it-tech",
+      "developerName": "Prasanna D",
+      "developerEmail": "empsf175it-tech@fusionthemes.com",
+      "templateId": "sonora-audio-podcast-gear",
+      "templateTitle": "Sonora - Audio & Studio Gear Guide",
+      "subject": "hi",
+      "budget": "$500 - $1,500",
+      "timeline": "1-2 weeks",
+      "lastMessage": "hi",
+      "lastMessageAt": "2026-12-07T14:54:01.425Z",
+      "unreadByDev": 0,
+      "unreadByClient": 0,
+      "createdAt": "2026-12-07T14:54:01.428Z"
+    },
+    {
       "id": "conv-1793165243248-307",
       "clientId": "client-sarah",
       "clientName": "Sarah Client",
@@ -4742,7 +4761,7 @@
       "timeline": "1-2 weeks",
       "lastMessage": "ji",
       "lastMessageAt": "2026-10-28T05:27:23.248Z",
-      "unreadByDev": 1,
+      "unreadByDev": 0,
       "unreadByClient": 0,
       "createdAt": "2026-10-28T05:27:23.248Z"
     },
@@ -4825,9 +4844,34 @@
       "text": "ji",
       "timestamp": "2026-10-28T05:27:23.248Z",
       "read": true
+    },
+    {
+      "id": "msg-1796655241430-394",
+      "conversationId": "conv-1796655241425-506",
+      "senderId": "client-1423",
+      "senderRole": "client",
+      "senderName": "hi",
+      "text": "hi",
+      "timestamp": "2026-12-07T14:54:01.430Z",
+      "read": true
     }
   ],
-  "emailNotifications": [],
+  "emailNotifications": [
+    {
+      "id": "email-1796655241431-521",
+      "toEmail": "empsf175it-tech@fusionthemes.com",
+      "recipientName": "Prasanna D",
+      "recipientId": "empsf175it-tech",
+      "clientName": "hi",
+      "clientEmail": "kavin@gmail.com",
+      "templateTitle": "Sonora - Audio & Studio Gear Guide",
+      "subject": "New Client Message from hi on \"Sonora - Audio & Studio Gear Guide\"",
+      "preview": "hi",
+      "timestamp": "2026-12-07T14:54:01.431Z",
+      "status": "Delivered (SMTP Verified)",
+      "conversationId": "conv-1796655241425-506"
+    }
+  ],
   "systemSettings": {
     "centralDeveloperEmail": "dev-notifications@fusionthemes.com",
     "platformCommission": 15,
@@ -4841,6 +4885,14 @@
     }
   },
   "activityLogs": [
+    {
+      "id": "act-1796655241433-641",
+      "action": "Chat Initiated",
+      "description": "Conversation started between Client hi and Developer Prasanna D",
+      "actor": "hi",
+      "metadata": null,
+      "timestamp": "2026-12-07T14:54:01.433Z"
+    },
     {
       "id": "act-init",
       "action": "System Initialized",
@@ -4909,8 +4961,61 @@
       "likedBy": [],
       "isApproved": true,
       "createdAt": "2026-01-15"
+    },
+    {
+      "id": "sonora-audio-podcast-gear",
+      "title": "Sonora - Audio & Studio Gear Guide",
+      "subtitle": "Comprehensive Microphones, Mixers & Podcasting Gear Knowledge Portal",
+      "category": "blog",
+      "categoryName": "Blog",
+      "price": 19,
+      "rating": null,
+      "reviewsCount": 0,
+      "sales": 0,
+      "isFeatured": false,
+      "isTrending": true,
+      "image": "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=800&q=80",
+      "bannerImage": "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1200&q=80",
+      "demoUrl": "https://empsf175it-tech.github.io/Audio-Podcast-Gear-Guide-Directory-Portal/",
+      "tags": [
+        "Podcast",
+        "Audio",
+        "Gear Guide",
+        "Studio",
+        "Reviews",
+        "Blog"
+      ],
+      "description": "Sonora connects audio creators with comprehensive studio gear directories, shootouts, signal chain diagrams, acoustic treatment blueprints, and field-tested reviews.",
+      "features": [
+        "Interactive Gear Comparison Tables",
+        "Audio Sample A/B Player Test Benches",
+        "Beginner to Pro Signal Chain Setup Diagrams",
+        "Affiliate Price Alert & Deals Engine",
+        "Categorized Directory with Tagged Specs"
+      ],
+      "updatedAt": "2026-08-05",
+      "developerId": "empsf175it-tech",
+      "developerName": "Prasanna D",
+      "language": "JavaScript (ES6+)",
+      "framework": "React 18 & Tailwind CSS",
+      "technologies": [
+        "React 18",
+        "Tailwind CSS 3",
+        "Vite 5",
+        "Lucide Icons",
+        "ESLint"
+      ],
+      "reviews": [],
+      "likes": 0,
+      "likedBy": [],
+      "isApproved": true,
+      "createdAt": "2026-01-15"
     }
   ],
-  "lastActiveUser": null,
+  "lastActiveUser": {
+    "name": "Chief Admin",
+    "email": "admin@fusion.com",
+    "role": "admin"
+  },
   "deletedTemplateIds": []
 }

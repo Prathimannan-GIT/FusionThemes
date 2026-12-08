@@ -18,9 +18,9 @@ const Logo = ({ size = 'normal', showSubtitle = true, variant = 'auto' }) => {
     : 'text-gray-500 dark:text-gray-400';
 
   return (
-    <Link to="/" className="flex items-center gap-3 group focus:outline-none select-none">
+    <Link to="/" className="flex items-center gap-3 group focus:outline-none select-none" aria-label="Fusion Themes home">
       {/* Dynamic F Emblem matching screenshot */}
-      <div className={`relative flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shrink-0 ${
+      <div className={`relative flex items-center justify-center transition-transform duration-300 group-hover:scale-105 shrink-0 fx-logo-3d ${
         size === 'small' ? 'w-8 h-8' : size === 'large' ? 'w-12 h-12' : 'w-10 h-10'
       }`}>
         <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md">
@@ -51,7 +51,7 @@ const Logo = ({ size = 'normal', showSubtitle = true, variant = 'auto' }) => {
           }`}>
             FUSION
           </span>
-          <span className={`font-extrabold tracking-[0.25em] text-purple-600 dark:text-purple-400 ${
+          <span className={`font-extrabold tracking-[0.25em] ${isDark ? 'text-purple-300' : 'text-purple-600 dark:text-purple-400'} ${
             size === 'small' ? 'text-[11px]' : size === 'large' ? 'text-sm' : 'text-xs'
           }`}>
             THEMES

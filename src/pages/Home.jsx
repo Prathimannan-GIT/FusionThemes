@@ -1,24 +1,14 @@
 import React from 'react';
-import Hero from '../components/Hero';
-import TechMarquee from '../components/TechMarquee';
-import CategoryGrid from '../components/CategoryGrid';
-import SpotlightTemplate from '../components/SpotlightTemplate';
-import FeaturedTemplates from '../components/FeaturedTemplates';
-import TestimonialsSection from '../components/TestimonialsSection';
-import TrustBanner from '../components/TrustBanner';
-import CtaBanner from '../components/CtaBanner';
+import Hero3D from '../components/home/Hero3D';
+import CategoryOrbit from '../components/home/CategoryOrbit';
+import FeaturedShowcase from '../components/home/FeaturedShowcase';
 
 const Home = () => {
   return (
-    <main className="min-h-screen bg-white transition-colors duration-200">
-      <Hero />
-      <TechMarquee />
-      <CategoryGrid />
-      <SpotlightTemplate />
-      <FeaturedTemplates />
-      <TestimonialsSection />
-      <TrustBanner />
-      <CtaBanner />
+    <main className="fx-page-colorful min-h-screen">
+      <Hero3D />
+      <CategoryOrbit />
+      <FeaturedShowcase />
     </main>
   );
 };
