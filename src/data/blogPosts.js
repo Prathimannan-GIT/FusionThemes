@@ -38,7 +38,7 @@ When picking a React template, consider:
 - **Tailwind CSS** – Ensures rapid customisation.
 - **TypeScript compatibility** – Future-proofs your codebase.
 
-React templates from Fusion Themes are built with Vite, React 18, and Tailwind CSS, giving you the fastest possible development experience.
+React templates from Zyra Themes are built with Vite, React 18, and Tailwind CSS, giving you the fastest possible development experience.
     `
   },
   {
@@ -133,7 +133,7 @@ Category filters, price range sliders, and instant search dramatically improve t
 ### 5. Trust Signals
 Social proof elements like "2,400 customers love this" or "In stock - ships today" banners significantly increase conversion rates.
 
-## Top eCommerce Templates on Fusion Themes
+## Top eCommerce Templates on Zyra Themes
 
 All our eCommerce templates include Stripe payment UI, cart drawer animations, wishlist functionality, and multi-currency support built in.
     `

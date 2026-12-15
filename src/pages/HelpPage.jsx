@@ -349,7 +349,7 @@ const ALL_FAQS = [
     a: 'Unzip your downloaded template folder. Open your terminal inside the root project directory and run "npm install" (or "pnpm install"). Once installation completes, run "npm run dev" to start the local Vite development server with Hot Module Replacement (HMR) at http://localhost:5173.',
     command: 'npm install && npm run dev',
     tags: ['vite', 'npm install', 'terminal', 'dev server'],
-    tip: 'All Fusion Themes templates use modern Vite 5+ and React 18 for sub-second build times.'
+    tip: 'All Zyra Themes templates use modern Vite 5+ and React 18 for sub-second build times.'
   },
   {
     id: 'faq-dev-2',
@@ -499,7 +499,7 @@ const ALL_FAQS = [
     role: 'customer',
     category: 'cust-refunds',
     categoryName: '30-Day Guarantee & Refunds',
-    q: 'What is the Fusion Themes 30-Day Money-Back Guarantee?',
+    q: 'What is the Zyra Themes 30-Day Money-Back Guarantee?',
     a: 'We guarantee that all templates match their live preview and function without technical defects. If you run into an unresolved defect, our support team will resolve it within 48 hours or issue a prompt, 100% full refund within 30 days of purchase.',
     tags: ['refund', 'money back guarantee', 'warranty', '30 days']
   },
@@ -509,7 +509,7 @@ const ALL_FAQS = [
     category: 'cust-refunds',
     categoryName: '30-Day Guarantee & Refunds',
     q: 'How do I submit a refund request?',
-    a: 'Click the "Submit Support Ticket" button below or email support@fusionthemes.com with your Order Reference ID. Our customer support desk will process your request within 24 hours.',
+    a: 'Click the "Submit Support Ticket" button below or email support@zyrathemes.com with your Order Reference ID. Our customer support desk will process your request within 24 hours.',
     tags: ['request refund', 'claim', 'support desk']
   },
   {
@@ -547,7 +547,7 @@ const ALL_FAQS = [
     role: 'client',
     category: 'client-handoff',
     categoryName: 'Client Delivery & License Handoff',
-    q: 'Can we remove Fusion Themes branding and 100% white-label the site?',
+    q: 'Can we remove Zyra Themes branding and 100% white-label the site?',
     a: 'Yes! All commercial and extended licenses permit full white-labeling. You can replace all logos, meta titles, favicons, and copyright notices with your client branding.',
     tags: ['white label', 'branding', 'custom domain']
   },
@@ -901,7 +901,7 @@ const HelpPage = () => {
             <span>
               {currentRoleMeta
                 ? `${currentRoleMeta.name} Dedicated Help Center`
-                : 'Fusion Themes Comprehensive Knowledge Base'}
+                : 'Zyra Themes Comprehensive Knowledge Base'}
             </span>
           </div>
 
@@ -976,7 +976,7 @@ const HelpPage = () => {
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-purple-500/25 transition cursor-pointer active:scale-95"
             >
               <Bot className="w-3.5 h-3.5" />
-              <span>Ask Fusion AI (Real-Time Data)</span>
+              <span>Ask Zyra AI (Real-Time Data)</span>
             </button>
           </div>
 
@@ -1308,7 +1308,7 @@ const HelpPage = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold tracking-wide">Developer Quick Start Terminal</h3>
-                  <p className="text-xs text-gray-400">Essential build and dev commands for React 18 + Vite Fusion templates</p>
+                  <p className="text-xs text-gray-400">Essential build and dev commands for React 18 + Vite Zyra templates</p>
                 </div>
               </div>
 
@@ -1524,12 +1524,12 @@ const HelpPage = () => {
               </p>
               <div className="flex items-center gap-2 text-xs font-bold text-gray-600 dark:text-gray-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                <span>support@fusionthemes.com</span>
+                <span>support@zyrathemes.com</span>
               </div>
             </div>
 
             <a
-              href="mailto:support@fusionthemes.com"
+              href="mailto:support@zyrathemes.com"
               className="mt-6 w-full py-3 bg-gray-100 hover:bg-gray-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-gray-800 dark:text-gray-200 font-bold text-xs rounded-xl transition-all active:scale-98 flex items-center justify-center gap-2 text-center"
             >
               <Mail className="w-3.5 h-3.5" />
@@ -1609,7 +1609,7 @@ const HelpPage = () => {
                       required
                       value={ticketForm.email}
                       onChange={(e) => setTicketForm({ ...ticketForm, email: e.target.value })}
-                      placeholder="e.g. developer@fusion.com"
+                      placeholder="e.g. developer@zyrathemes.com"
                       className="w-full px-4 py-2.5 bg-gray-50 dark:bg-navy-950 border border-gray-200 dark:border-gray-800 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-purple-500"
                     />
                   </div>

@@ -206,7 +206,7 @@ const CheckoutModal = () => {
             to_name: name,
             to_email: email,
             order_summary: orderSummary,
-            reply_to: "support@fusionthemes.com"
+            reply_to: "support@zyrathemes.com"
           }
         })
       });
@@ -355,7 +355,7 @@ const CheckoutModal = () => {
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = `FusionThemes_Order_${verifiedOrder.id}_Verified.zip`;
+      a.download = `ZyraThemes_Order_${verifiedOrder.id}_Verified.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -378,12 +378,12 @@ const CheckoutModal = () => {
     }
 
     try {
-      const subject = encodeURIComponent(`Your Fusion Themes Verified Purchase Receipt [${verifiedOrder?.id || 'ORD'}]`);
+      const subject = encodeURIComponent(`Your Zyra Themes Verified Purchase Receipt [${verifiedOrder?.id || 'ORD'}]`);
       const orderSummary = checkoutItems.map((item, idx) => `${idx + 1}. ${item.title} (${item.categoryName || item.category}) - $${item.price}`).join('\n');
       
       const body = encodeURIComponent(`Hi ${name},
 
-Thank you for your verified purchase from Fusion Themes!
+Thank you for your verified purchase from Zyra Themes!
 
 ORDER RECEIPT & VERIFICATION:
 ==================================================
@@ -405,7 +405,7 @@ NEXT STEPS:
 For any questions, reply to this email or visit our help center.
 
 Best regards,
-Fusion Themes Verification Team`);
+Zyra Themes Verification Team`);
       
       const mailtoLink = `mailto:${email}?subject=${subject}&body=${body}`;
       window.open(mailtoLink, '_blank');

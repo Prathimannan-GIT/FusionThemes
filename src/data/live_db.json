@@ -4856,22 +4856,7 @@
       "read": true
     }
   ],
-  "emailNotifications": [
-    {
-      "id": "email-1796655241431-521",
-      "toEmail": "empsf175it-tech@fusionthemes.com",
-      "recipientName": "Prasanna D",
-      "recipientId": "empsf175it-tech",
-      "clientName": "hi",
-      "clientEmail": "kavin@gmail.com",
-      "templateTitle": "Sonora - Audio & Studio Gear Guide",
-      "subject": "New Client Message from hi on \"Sonora - Audio & Studio Gear Guide\"",
-      "preview": "hi",
-      "timestamp": "2026-12-07T14:54:01.431Z",
-      "status": "Delivered (SMTP Verified)",
-      "conversationId": "conv-1796655241425-506"
-    }
-  ],
+  "emailNotifications": [],
   "systemSettings": {
     "centralDeveloperEmail": "dev-notifications@fusionthemes.com",
     "platformCommission": 15,
@@ -4886,19 +4871,11 @@
   },
   "activityLogs": [
     {
-      "id": "act-1796655241433-641",
-      "action": "Chat Initiated",
-      "description": "Conversation started between Client hi and Developer Prasanna D",
-      "actor": "hi",
-      "metadata": null,
-      "timestamp": "2026-12-07T14:54:01.433Z"
-    },
-    {
       "id": "act-init",
       "action": "System Initialized",
       "description": "Marketplace dynamic database engine started with zero hard-coded statistics.",
       "actor": "System Admin",
-      "timestamp": "2026-12-07T05:28:21.608Z"
+      "timestamp": "2026-12-15T01:59:51.145Z"
     }
   ],
   "registeredClients": [
@@ -5013,9 +4990,18 @@
     }
   ],
   "lastActiveUser": {
-    "name": "Chief Admin",
-    "email": "admin@fusion.com",
-    "role": "admin"
+    "loginId": "empsf179it-tech",
+    "developerId": "empsf179it-tech",
+    "name": "Meyyappan",
+    "email": "empsf179it-tech@fusionthemes.com",
+    "role": "developer",
+    "avatar": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
+    "title": "Media & Streaming Web Engineer",
+    "specialties": [
+      "Podcast Portals",
+      "Audio/Video Systems",
+      "Modern CSS"
+    ]
   },
   "deletedTemplateIds": []
 }

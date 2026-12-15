@@ -87,7 +87,7 @@ const AiAssistantChatbot = () => {
   const [isRefreshingDb, setIsRefreshingDb] = useState(false);
   const [chatHistory, setChatHistory] = useState(() => {
     try {
-      const saved = localStorage.getItem('fusion-ai-assistant-history');
+      const saved = localStorage.getItem('zyra-ai-assistant-history');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -146,7 +146,7 @@ const AiAssistantChatbot = () => {
   // Persist history cleanly
   useEffect(() => {
     try {
-      localStorage.setItem('fusion-ai-assistant-history', JSON.stringify(chatHistory.slice(-40)));
+      localStorage.setItem('zyra-ai-assistant-history', JSON.stringify(chatHistory.slice(-40)));
     } catch {
       // Ignore quota
     }
@@ -229,7 +229,7 @@ const AiAssistantChatbot = () => {
   const handleClearChat = () => {
     setChatHistory([]);
     try {
-      localStorage.removeItem('fusion-ai-assistant-history');
+      localStorage.removeItem('zyra-ai-assistant-history');
     } catch {
       // Ignore
     }
@@ -251,35 +251,7 @@ const AiAssistantChatbot = () => {
 
   return (
     <>
-      {/* Floating Launch Button (Visible across all pages for Client, Developer & Admin) */}
-      {!isAiChatOpen && (
-        <button
-          type="button"
-          onClick={() => setIsAiChatOpen(true)}
-          aria-label="Open Fusion AI Live Assistant"
-          className="fixed bottom-5 right-5 z-40 group flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-2xl shadow-purple-600/35 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-white/20"
-        >
-          <div className="relative">
-            <Bot className="w-5 h-5" />
-            <span
-              className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full border-2 border-purple-700 ${
-                dbStatus?.connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-300'
-              }`}
-            />
-          </div>
-          <div className="text-left hidden sm:block">
-            <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
-              <span>Fusion AI Assistant</span>
-              <Sparkles className="w-3 h-3 text-amber-300" />
-            </div>
-            <div className="text-[10px] text-purple-100 font-medium leading-tight">
-              Live Data • {templates.length} templates
-            </div>
-          </div>
-        </button>
-      )}
-
-      {/* Expanded Chatbot Drawer */}
+      {/* Expanded Chatbot Drawer (launched from Navbar Ask AI) */}
       {isAiChatOpen && (
         <div className="fixed bottom-4 right-4 z-40 w-[94vw] sm:w-[430px] h-[600px] max-h-[84vh] bg-white dark:bg-navy-900 rounded-3xl shadow-2xl border border-purple-200 dark:border-gray-800 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
           {/* Header */}
@@ -291,7 +263,7 @@ const AiAssistantChatbot = () => {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-extrabold truncate flex items-center gap-1.5">
-                    <span>Fusion AI Live Assistant</span>
+                    <span>Zyra AI Live Assistant</span>
                     <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   </h3>
                   <div className="flex items-center gap-1.5 text-[10px] text-purple-200">

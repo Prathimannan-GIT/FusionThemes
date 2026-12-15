@@ -188,7 +188,7 @@ export const processPaymentWithGateway = async ({
           amount: Math.round(Number(amount) * 100).toString(),
           currency: currency.toLowerCase(),
           'payment_method_types[]': 'card',
-          description: `Fusion Themes: ${items?.map(i => i.title).join(', ') || 'Template'}`
+          description: `Zyra Themes: ${items?.map(i => i.title).join(', ') || 'Template'}`
         }).toString()
       });
 

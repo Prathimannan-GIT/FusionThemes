@@ -11,7 +11,8 @@ const CartDrawer = () => {
     removeFromCart, 
     totalAmount, 
     setIsCheckoutOpen, 
-    setCheckoutItems 
+    setCheckoutItems,
+    showNotification
   } = useCart();
   const { formatPrice, selectedCurrency } = useCurrency();
   const [promoCode, setPromoCode] = useState('');
@@ -22,11 +23,11 @@ const CartDrawer = () => {
 
   const handleApplyPromo = (e) => {
     e.preventDefault();
-    if (promoCode.toUpperCase() === 'FUSION20') {
+    if (promoCode.toUpperCase() === 'ZYRA20' || promoCode.toUpperCase() === 'FUSION20') {
       setDiscount(0.2);
       showNotification('20% Discount applied!', 'success');
     } else {
-      showNotification('Invalid promo code. Try "FUSION20"', 'error');
+      showNotification('Invalid promo code. Try "ZYRA20"', 'error');
     }
   };
 
@@ -105,7 +106,7 @@ const CartDrawer = () => {
                     type="text"
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value)}
-                    placeholder="Promo Code (FUSION20)"
+                    placeholder="Promo Code (ZYRA20)"
                     className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>

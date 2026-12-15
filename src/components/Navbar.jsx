@@ -27,7 +27,6 @@ const NAV_ITEMS = [
     to: '/templates',
     match: (p) => p.startsWith('/templates') || p.startsWith('/template/')
   },
-  { key: 'kits', label: 'UI Kits', to: '/ui-kits', match: (p) => p.startsWith('/ui-kits') },
   { key: 'help', label: 'Help', to: '/help', match: (p) => p.startsWith('/help') }
 ];
 
@@ -244,7 +243,7 @@ const Navbar = () => {
               type="button"
               onClick={() => openAiChat()}
               className="hidden md:inline-flex items-center gap-2 pl-3 pr-4 h-9 sm:h-10 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-500 hover:brightness-110 shadow-md shadow-fuchsia-500/30 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              title="Ask Fusion AI (live data)"
+              title="Ask Zyra AI (live data)"
             >
               <span className="relative flex">
                 <Bot className="w-4 h-4" />

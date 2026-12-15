@@ -321,7 +321,7 @@ export const seedUsersInDb = async (registeredClients = []) => {
       email: d.email,
       full_name: d.name,
       role: 'developer',
-      company: 'Fusion Themes',
+      company: 'Zyra Themes',
       avatar_url: d.avatar || null,
       title: d.title || null,
       specialties: Array.isArray(d.specialties) ? d.specialties : [],
@@ -344,7 +344,7 @@ export const seedUsersInDb = async (registeredClients = []) => {
       email: 'admin@fusion.com',
       full_name: 'Chief Admin',
       role: 'admin',
-      company: 'Fusion Themes',
+      company: 'Zyra Themes',
       title: 'Platform Administrator',
       joined_date: '2025-01-01'
     };

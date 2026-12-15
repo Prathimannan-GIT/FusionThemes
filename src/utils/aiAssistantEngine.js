@@ -1,5 +1,5 @@
 /**
- * Fusion AI Real-Time Marketplace Assistant Engine
+ * Zyra AI Real-Time Marketplace Assistant Engine
  * Grounded strictly in live React context & PostgreSQL state so every answer
  * reflects real-time counts, prices, orders, templates, chats, and DB status,
  * with clickable deep-link references across Client, Developer, and Admin workflows.
@@ -152,7 +152,7 @@ export const generateRealTimeAiResponse = (question, ctx) => {
         : `You are viewing as **Client**. We currently have **${templates.length} templates** across **${categories.length} categories** (including **Agriculture**), and **${cartItems.length} item(s)** in your cart.`;
 
     return {
-      text: `Hello${currentUser?.name ? `, ${currentUser.name}` : ''}! I am your **Fusion AI Live Assistant**, connected to real-time marketplace data.\n\n${roleGreeting}\n\nAsk me anything about templates, categories, pricing, orders, developer earnings, client chats, or database status!`,
+      text: `Hello${currentUser?.name ? `, ${currentUser.name}` : ''}! I am your **Zyra AI Live Assistant**, connected to real-time marketplace data.\n\n${roleGreeting}\n\nAsk me anything about templates, categories, pricing, orders, developer earnings, client chats, or database status!`,
       references: [
         makeRouteRef('Explore All Templates', `${templates.length} live items`, '/templates'),
         makeRouteRef('Open Dashboard', 'Role workspace', '/dashboard')
@@ -393,7 +393,7 @@ export const generateRealTimeAiResponse = (question, ctx) => {
   if (/\b(all categories|list categories|list all|how many categories|categories)\b/i.test(q) && !/\bunder\b|\bcheapest\b|\btop\b/.test(q)) {
     const catSummary = categories.map((c) => `• **${c.name}**: ${c.count} template(s)`).join('\n');
     return {
-      text: `Fusion Themes currently has **${categories.length} live categories** (including **Agriculture**):\n${catSummary}`,
+      text: `Zyra Themes currently has **${categories.length} live categories** (including **Agriculture**):\n${catSummary}`,
       references: [
         ...categories.filter((c) => c.slug === 'agriculture').map(makeCategoryRef),
         ...categories.slice(0, 4).map(makeCategoryRef),

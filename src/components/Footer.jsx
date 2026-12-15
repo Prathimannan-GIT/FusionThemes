@@ -32,7 +32,7 @@ const Footer = () => {
     if (!email.trim()) return;
     setSubscribed(true);
     setEmail('');
-    showNotification('Subscribed to new Fusion Themes releases!', 'success');
+    showNotification('Subscribed to new Zyra Themes releases!', 'success');
     setTimeout(() => setSubscribed(false), 4000);
   };
 
@@ -227,7 +227,7 @@ const Footer = () => {
         {/* Bottom Copyright & Signature Bar */}
         <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-1.5 text-white/90 font-semibold">
-            <span>© {new Date().getFullYear()} Fusion Themes. Crafted with</span>
+            <span>© {new Date().getFullYear()} Zyra Themes. Crafted with</span>
             <Heart className="w-4 h-4 text-rose-300 fill-rose-300 animate-pulse" />
             <span>for web creators.</span>
           </div>

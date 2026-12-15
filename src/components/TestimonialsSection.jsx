@@ -8,7 +8,7 @@ const reviews = [
     company: 'HyperScale Agency',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
     stars: 5,
-    text: 'Fusion Themes cut our web build time from 3 weeks to under 4 days. The clean React architecture and strict TypeScript types made client handover totally seamless.'
+    text: 'Zyra Themes cut our web build time from 3 weeks to under 4 days. The clean React architecture and strict TypeScript types made client handover totally seamless.'
   },
   {
     name: 'Elena Rostova',
@@ -50,7 +50,7 @@ const TestimonialsSection = () => {
             Loved by Developers, Agencies & Creators
           </h2>
           <p className="text-sm sm:text-base text-gray-600">
-            Hear why thousands of engineering teams choose Fusion Themes to build and launch modern web apps.
+            Hear why thousands of engineering teams choose Zyra Themes to build and launch modern web apps.
           </p>
         </div>
 

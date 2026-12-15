@@ -50,7 +50,7 @@ const SceneCard = ({ template, style, z, rz, dur, delay, formatPrice, ringClass 
       )}
       <div className="p-3 flex items-center justify-between gap-2 bg-gradient-to-r from-white via-purple-50/50 to-pink-50/50">
         <div className="min-w-0">
-          <div className="text-xs font-extrabold text-slate-900 truncate">{template ? template.title : 'Fusion Template'}</div>
+          <div className="text-xs font-extrabold text-slate-900 truncate">{template ? template.title : 'Zyra Template'}</div>
           <div className="text-[10px] font-bold text-purple-600 truncate">
             {template ? template.categoryName : 'Premium'}
           </div>
@@ -235,7 +235,7 @@ const Hero3D = () => {
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-extrabold text-purple-800 bg-white/90 hover:bg-white border-2 border-purple-200 hover:border-fuchsia-400 shadow-lg shadow-purple-500/10 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
               >
                 <Bot className="w-4 h-4 text-fuchsia-600" />
-                <span>Ask Fusion AI</span>
+                <span>Ask Zyra AI</span>
               </button>
             </div>
 

@@ -22,7 +22,7 @@ ${template.subtitle || 'Modern, responsive website template built for high-perfo
 - **Framework:** ${template.framework || 'React 18 & Tailwind CSS'}
 - **Language:** ${template.language || 'JavaScript (ES6+)'}
 - **Demo Reference:** ${template.demoUrl}
-- **License:** Commercial & Agency Handoff License (Fusion Themes Verified)
+- **License:** Commercial & Agency Handoff License (Zyra Themes Verified)
 - **Verified Transaction Reference:** ${transactionId}
 - **Licensed To:** ${buyerName} (${purchaseDate})
 
@@ -48,7 +48,7 @@ npm run build
 ${(template.technologies || ['React 18', 'Tailwind CSS 3', 'Vite 5', 'Lucide Icons']).map((t) => `- ${t}`).join('\n')}
 
 ---
-© 2026 Fusion Themes Marketplace. Verified Order Transaction: ${transactionId}
+© 2026 Zyra Themes Marketplace. Verified Order Transaction: ${transactionId}
 `;
 
   // 2. package.json
@@ -113,7 +113,7 @@ export default {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${template.title} | Fusion Themes</title>
+    <title>${template.title} | Zyra Themes</title>
   </head>
   <body class="bg-slate-950 text-white min-h-screen">
     <div id="root"></div>
@@ -230,11 +230,11 @@ Transaction Reference: ${transactionId}
 Purchaser: ${buyerName}
 Date of Acquisition: ${purchaseDate}
 
-Fusion Themes grants the verified purchaser non-exclusive, perpetual,
+Zyra Themes grants the verified purchaser non-exclusive, perpetual,
 worldwide commercial rights to use, modify, deploy, and distribute client projects
 built using this source code package.
 
-Verification Hash: FT-VERIFIED-${transactionId}-${Date.now()}
+Verification Hash: ZT-VERIFIED-${transactionId}-${Date.now()}
 `;
 
   // Add files to zip
@@ -264,7 +264,7 @@ export const generateOrderPackageZip = async (items, order) => {
   const purchaseDate = order?.date || new Date().toISOString().split('T')[0];
 
   // Master invoice and setup summary
-  const summaryText = `# Fusion Themes Order Package
+  const summaryText = `# Zyra Themes Order Package
 Order ID: ${order?.id || 'ORD-UNKNOWN'}
 Transaction Reference: ${transactionId}
 Customer: ${buyerName} (${order?.customerEmail || ''})

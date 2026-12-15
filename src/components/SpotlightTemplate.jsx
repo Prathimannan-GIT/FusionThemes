@@ -132,7 +132,7 @@ const SpotlightTemplate = () => {
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
                   </div>
                   <div className="px-3 py-0.5 rounded-full bg-white border border-purple-200 text-[10px] text-purple-700 font-mono truncate max-w-[200px] shadow-xs">
-                    https://synapse-ai.fusionthemes.com
+                    https://synapse-ai.zyrathemes.com
                   </div>
                   <span className="text-[10px] text-purple-600 font-bold">LIVE PREVIEW</span>
                 </div>

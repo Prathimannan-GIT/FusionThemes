@@ -30,7 +30,7 @@ const BlogPage = () => {
           style={{ backgroundImage: 'radial-gradient(circle at 20% 40%, white 1px, transparent 0), radial-gradient(circle at 80% 70%, white 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold uppercase tracking-wider mb-5">
-            <BookOpen className="w-3.5 h-3.5" /> Fusion Themes Blog
+            <BookOpen className="w-3.5 h-3.5" /> Zyra Themes Blog
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
             Design. Develop. <span className="text-yellow-300">Inspire.</span>

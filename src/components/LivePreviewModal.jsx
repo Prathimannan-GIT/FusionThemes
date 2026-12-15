@@ -231,7 +231,7 @@ const LivePreviewModal = () => {
             <div className="flex-1 max-w-md mx-4">
               <div className="flex items-center justify-center gap-1.5 px-3 py-0.5 rounded-lg bg-gray-950/80 border border-gray-800 text-[11px] font-mono text-gray-400 truncate">
                 <span className="text-emerald-400 text-xs">🔒</span>
-                <span className="truncate">{livePreviewTemplate.demoUrl || 'https://fusionthemes.com/preview'}</span>
+                <span className="truncate">{livePreviewTemplate.demoUrl || 'https://zyrathemes.com/preview'}</span>
               </div>
             </div>
 
