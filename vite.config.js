@@ -197,7 +197,7 @@ const paymentApiPlugin = () => ({
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), paymentApiPlugin(), databaseApiPlugin()],
-  base: '/FusionThemes/',
+  base: '/',
   cacheDir: path.join(os.tmpdir(), 'zyra-themes-vite-cache'),
   server: {
     port: 3000,
