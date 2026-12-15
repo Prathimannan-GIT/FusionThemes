@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 // Custom disk database persistence plugin for Vite dev server
@@ -197,6 +198,7 @@ const paymentApiPlugin = () => ({
 export default defineConfig({
   plugins: [react(), paymentApiPlugin(), databaseApiPlugin()],
   base: '/FusionThemes/',
+  cacheDir: path.join(os.tmpdir(), 'zyra-themes-vite-cache'),
   server: {
     port: 3000,
     open: true

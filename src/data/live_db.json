@@ -1,52 +1,6 @@
 {
   "templates": [
     {
-      "id": "111111111111-1336",
-      "title": "111111111111",
-      "subtitle": "111111",
-      "category": "business",
-      "categoryName": "Business",
-      "price": 29,
-      "rating": null,
-      "reviewsCount": 0,
-      "reviews": [],
-      "sales": 0,
-      "likes": 0,
-      "likedBy": [],
-      "isFeatured": false,
-      "isTrending": true,
-      "isApproved": true,
-      "image": "http://localhost:3001/FusionThemes/#/dashboard?tab=chat",
-      "bannerImage": "http://localhost:3001/FusionThemes/#/dashboard?tab=chat",
-      "demoUrl": "http://localhost:3001/FusionThemes/#/dashboard?tab=chat",
-      "developerId": "empsf167it-tech",
-      "developerName": "Prathimannan M",
-      "language": "JavaScript (ES6+)",
-      "framework": "React 18 & Tailwind CSS",
-      "technologies": [
-        "React 18",
-        "Tailwind CSS 3",
-        "Vite 5",
-        "Lucide Icons"
-      ],
-      "tags": [
-        "Business",
-        "React",
-        "Responsive",
-        "Modern"
-      ],
-      "description": "1",
-      "features": [
-        "Fully Responsive Mobile & Desktop Layouts",
-        "Clean Modular Component Architecture",
-        "Tailwind CSS Token System",
-        "SEO Optimized with Google Lighthouse 95+",
-        "Detailed Setup Documentation"
-      ],
-      "createdAt": "2026-10-26",
-      "updatedAt": "2026-10-26"
-    },
-    {
       "id": "ffffffffffffddddd-6684",
       "title": "ffffffffffffddddd",
       "subtitle": "ddddddddddddddddd",
@@ -91,6 +45,52 @@
       ],
       "createdAt": "2026-10-25",
       "updatedAt": "2026-10-25"
+    },
+    {
+      "id": "111111111111-1336",
+      "title": "111111111111",
+      "subtitle": "111111",
+      "category": "business",
+      "categoryName": "Business",
+      "price": 29,
+      "rating": null,
+      "reviewsCount": 0,
+      "reviews": [],
+      "sales": 0,
+      "likes": 0,
+      "likedBy": [],
+      "isFeatured": false,
+      "isTrending": true,
+      "isApproved": true,
+      "image": "http://localhost:3001/FusionThemes/#/dashboard?tab=chat",
+      "bannerImage": "http://localhost:3001/FusionThemes/#/dashboard?tab=chat",
+      "demoUrl": "http://localhost:3001/FusionThemes/#/dashboard?tab=chat",
+      "developerId": "empsf167it-tech",
+      "developerName": "Prathimannan M",
+      "language": "JavaScript (ES6+)",
+      "framework": "React 18 & Tailwind CSS",
+      "technologies": [
+        "React 18",
+        "Tailwind CSS 3",
+        "Vite 5",
+        "Lucide Icons"
+      ],
+      "tags": [
+        "Business",
+        "React",
+        "Responsive",
+        "Modern"
+      ],
+      "description": "1",
+      "features": [
+        "Fully Responsive Mobile & Desktop Layouts",
+        "Clean Modular Component Architecture",
+        "Tailwind CSS Token System",
+        "SEO Optimized with Google Lighthouse 95+",
+        "Detailed Setup Documentation"
+      ],
+      "createdAt": "2026-10-26",
+      "updatedAt": "2026-10-26"
     },
     {
       "id": "vanguard-strategy-consulting",
@@ -4875,7 +4875,7 @@
       "action": "System Initialized",
       "description": "Marketplace dynamic database engine started with zero hard-coded statistics.",
       "actor": "System Admin",
-      "timestamp": "2026-12-15T01:59:51.145Z"
+      "timestamp": "2026-10-26T06:54:37.538Z"
     }
   ],
   "registeredClients": [
@@ -4891,88 +4891,39 @@
   "testTimestamp": "2026-10-26T06:32:58.105Z",
   "cartItems": [
     {
-      "id": "fuelform-sports-nutrition",
-      "title": "FuelForm - Sports Nutrition & Meals",
-      "subtitle": "Athlete Macro Planning, Clean Meal Delivery & High-Performance Fuel",
-      "category": "fitness-gym",
-      "categoryName": "Fitness & Gym",
-      "price": 21,
+      "id": "vanguard-strategy-consulting",
+      "title": "Vanguard Strategy - Business Consulting",
+      "subtitle": "Strategic Management, Advisory & Corporate Growth Solutions",
+      "category": "business",
+      "categoryName": "Business",
+      "price": 24,
       "rating": null,
       "reviewsCount": 0,
       "sales": 0,
-      "isFeatured": false,
-      "isTrending": false,
-      "image": "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=800&q=80",
-      "bannerImage": "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=80",
-      "demoUrl": "https://empsf163it-tech.github.io/Sports_Nutrition_Meal_Assistant/",
-      "tags": [
-        "Sports Nutrition",
-        "Meal Prep",
-        "Macros",
-        "Diet",
-        "Athletes",
-        "Fitness"
-      ],
-      "description": "FuelForm assists endurance athletes and bodybuilders with macro calculators, chef-crafted high-protein meal prep deliveries, and recovery hydration guides.",
-      "features": [
-        "Interactive Daily Calorie & Macronutrient Calculator",
-        "Custom Weekly Meal Prep Box Builder (High Protein, Keto)",
-        "Nutritional Transparency (Grams of Protein, Carbs, Fats)",
-        "Athletic Recovery Supplement Timing Guide",
-        "Automated Weekly Subscription Delivery Flow"
-      ],
-      "updatedAt": "2026-07-24",
-      "developerId": "empsf163it-tech",
-      "developerName": "Vamsi",
-      "language": "JavaScript (ES6+)",
-      "framework": "React 18 & Tailwind CSS",
-      "technologies": [
-        "React 18",
-        "Tailwind CSS 3",
-        "Vite 5",
-        "Lucide Icons",
-        "ESLint"
-      ],
-      "reviews": [],
-      "likes": 0,
-      "likedBy": [],
-      "isApproved": true,
-      "createdAt": "2026-01-15"
-    },
-    {
-      "id": "sonora-audio-podcast-gear",
-      "title": "Sonora - Audio & Studio Gear Guide",
-      "subtitle": "Comprehensive Microphones, Mixers & Podcasting Gear Knowledge Portal",
-      "category": "blog",
-      "categoryName": "Blog",
-      "price": 19,
-      "rating": null,
-      "reviewsCount": 0,
-      "sales": 0,
-      "isFeatured": false,
+      "isFeatured": true,
       "isTrending": true,
-      "image": "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=800&q=80",
-      "bannerImage": "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1200&q=80",
-      "demoUrl": "https://empsf175it-tech.github.io/Audio-Podcast-Gear-Guide-Directory-Portal/",
+      "image": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+      "bannerImage": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+      "demoUrl": "https://empsf161it-tech.github.io/consultancy-agency/",
       "tags": [
-        "Podcast",
-        "Audio",
-        "Gear Guide",
-        "Studio",
-        "Reviews",
-        "Blog"
+        "Corporate",
+        "Consulting",
+        "Strategy",
+        "Advisory",
+        "Business",
+        "Executive"
       ],
-      "description": "Sonora connects audio creators with comprehensive studio gear directories, shootouts, signal chain diagrams, acoustic treatment blueprints, and field-tested reviews.",
+      "description": "Vanguard Strategy Partners delivers an executive-tier consulting template featuring strategic planning roadmaps, corporate practice case studies, leadership bios, and booking inquiry workflows.",
       "features": [
-        "Interactive Gear Comparison Tables",
-        "Audio Sample A/B Player Test Benches",
-        "Beginner to Pro Signal Chain Setup Diagrams",
-        "Affiliate Price Alert & Deals Engine",
-        "Categorized Directory with Tagged Specs"
+        "Tailored Practice Areas & Industry Solutions",
+        "Interactive Consultation Request Flow",
+        "Client Case Study Metrics & ROI Stats",
+        "Executive Leadership & Team Profiles",
+        "Fully Responsive & SEO Optimized"
       ],
-      "updatedAt": "2026-08-05",
-      "developerId": "empsf175it-tech",
-      "developerName": "Prasanna D",
+      "updatedAt": "2026-08-12",
+      "developerId": "empsf167it-tech",
+      "developerName": "Prathimannan M",
       "language": "JavaScript (ES6+)",
       "framework": "React 18 & Tailwind CSS",
       "technologies": [

@@ -32,22 +32,19 @@
   <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
   <script>
     // Auto-parse emoji on every DOM update
-    const observer = new MutationObserver(() => {
-      twemoji.parse(document.body, {
-        folder: 'svg',
-        ext: '.svg',
-        base: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/'
-      });
-    });
+    const parseTwemoji = () => {
+      if (typeof twemoji !== 'undefined') {
+        twemoji.parse(document.body, {
+          folder: 'svg',
+          ext: '.svg',
+          base: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/'
+        });
+      }
+    };
+    const observer = new MutationObserver(parseTwemoji);
     observer.observe(document.body, { childList: true, subtree: true });
     // Initial parse
-    document.addEventListener('DOMContentLoaded', () => {
-      twemoji.parse(document.body, {
-        folder: 'svg',
-        ext: '.svg',
-        base: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/'
-      });
-    });
+    document.addEventListener('DOMContentLoaded', parseTwemoji);
   </script>
 </body>
 
